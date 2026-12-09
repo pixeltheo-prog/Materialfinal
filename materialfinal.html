@@ -1,0 +1,1696 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Three.js Multi-Model-Editor (r187)</title>
+<style>
+:root{--bg:#e9ecf1;--panel:#ffffff;--text:#1c2330;--muted:#6b7587;--line:#d8dde6;--accent:#3b6df0;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14171d;--panel:#1d222b;--text:#e6e9ef;--muted:#8d97a8;--line:#2e3542;--accent:#7a9cff}}
+:root[data-theme="dark"]{--bg:#14171d;--panel:#1d222b;--text:#e6e9ef;--muted:#8d97a8;--line:#2e3542;--accent:#7a9cff}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--text);font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:row;overflow:hidden}
+#view{flex:1;position:relative;min-width:0}
+canvas{display:block;width:100%;height:100%}
+#status{position:absolute;left:12px;bottom:12px;right:12px;font-size:12px;color:var(--muted);pointer-events:none}
+#drop{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:color-mix(in srgb,var(--accent) 20%,transparent);border:3px dashed var(--accent);font-size:20px;font-weight:600}
+#view.drag #drop{display:flex}
+aside{width:320px;max-width:100%;background:var(--panel);border-left:1px solid var(--line);overflow-y:auto;padding:14px 16px}
+h1{font-size:15px;margin:0 0 10px}
+.btn{display:block;width:100%;padding:9px;border:0;border-radius:8px;background:var(--accent);color:#fff;font-weight:600;cursor:pointer;font-size:14px}
+.hint{font-size:12px;color:var(--muted);margin:8px 0 14px}
+.btn.alt{background:transparent;color:var(--accent);border:1px solid var(--accent);margin-top:8px}
+.btn:disabled{opacity:.5;cursor:wait}
+progress{width:100%;height:8px;margin-top:8px;accent-color:var(--accent)}
+#exTxt{font-size:12px;color:var(--muted);min-height:2.6em;margin:4px 0 14px}
+.row{margin-bottom:10px}
+.row label{display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:2px}
+.row output{color:var(--muted);font-variant-numeric:tabular-nums}
+.row input[type=range]{width:100%;accent-color:var(--accent)}
+.row.c{display:flex;align-items:center;justify-content:space-between}
+.row.c input{width:48px;height:28px;border:1px solid var(--line);border-radius:6px;background:none;padding:0}
+@media (max-width:760px){body{flex-direction:column}#view{flex:0 0 48%}aside{width:auto;flex:1;border-left:0;border-top:1px solid var(--line)}}
+
+body{flex-direction:column}
+#top{display:flex;gap:6px;align-items:center;padding:8px 12px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+#top .btn,#tb .btn,.mode .btn{display:inline-block;width:auto;margin:0;padding:6px 12px}
+.sp{flex:1}
+#exBar{width:110px;margin:0}
+#exTxt{margin:0;min-height:0;max-width:30ch;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#main{flex:1;display:flex;min-height:0}
+#left{width:270px;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+#left h1{padding:12px 12px 0}
+#tb{display:flex;gap:4px;flex-wrap:wrap;padding:8px 10px;border-bottom:1px solid var(--line)}
+#tb .btn{padding:4px 8px;font-size:12px}
+.btn.on{background:var(--accent);color:#fff}
+#tree{flex:1;overflow:auto;padding:4px 0}
+.node{display:flex;align-items:center;gap:4px;padding:3px 6px;cursor:pointer;font-size:13px;white-space:nowrap}
+.node:hover{background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.node.sel{background:color-mix(in srgb,var(--accent) 28%,transparent)}
+.node.off .nm{opacity:.45;text-decoration:line-through}
+.car{width:12px;flex:none;color:var(--muted);font-style:normal}
+.nm{flex:1;overflow:hidden;text-overflow:ellipsis}
+.nm input{width:100%;box-sizing:border-box}
+.act{display:flex;gap:2px;flex:none;opacity:.35}.node:hover .act,.node.sel .act{opacity:1}
+.act b{font-weight:400;padding:0 3px;border-radius:4px}.act b:hover{background:var(--line)}
+.mode{display:flex;gap:6px;margin-bottom:8px}.mode .btn{flex:1;padding:6px}
+.xrow{display:grid;grid-template-columns:72px 1fr 1fr 1fr;gap:4px;align-items:center;margin-bottom:6px;font-size:12px}
+.xrow input{width:100%;min-width:0;box-sizing:border-box;padding:3px;border:1px solid var(--line);border-radius:5px;background:var(--bg);color:var(--text)}
+#right h1{margin-top:14px}#right h1:first-child{margin-top:0}
+#matInfo{font-size:12px;color:var(--muted);margin:0 0 10px}
+@media (max-width:900px){#main{flex-direction:column}#left{width:auto;height:28%;border-right:0;border-bottom:1px solid var(--line)}#view{flex:1 1 40%}#right{width:auto;height:32%;border-left:0;border-top:1px solid var(--line)}}
+.node.drop{outline:2px solid var(--accent);outline-offset:-2px}
+.row.c input[type=checkbox],.row.c select{width:auto;height:auto;padding:2px}
+.row.mixed output{color:#d9822b;font-weight:600}
+.row.mixed input[type=range]{accent-color:#d9822b}
+.row.c.mixed label::after{content:" ≠ verschieden";color:#d9822b;font-weight:600;font-size:11px;margin-left:6px}
+#log{display:none;position:fixed;left:0;right:0;bottom:0;height:38vh;z-index:50;flex-direction:column;background:var(--panel);border-top:2px solid var(--accent);box-shadow:0 -4px 16px rgba(0,0,0,.25)}
+#logBar{display:flex;gap:6px;align-items:center;padding:6px 10px;border-bottom:1px solid var(--line)}
+#logBar .btn{display:inline-block;width:auto;margin:0;padding:3px 10px;font-size:12px}
+#logBody{flex:1;overflow:auto;padding:8px 10px;font:12px/1.45 ui-monospace,Consolas,monospace;white-space:pre-wrap;user-select:text}
+#logBody .error{color:#e5484d}#logBody .warn{color:#d9822b}#logBody .info{color:var(--muted)}
+#drop{z-index:10}
+#scr{border-top:1px solid var(--line);max-height:34%;overflow:auto;flex:none}
+#scr h1{padding:8px 12px 4px;display:flex;justify-content:space-between;align-items:center}
+.srow{display:flex;align-items:center;gap:4px;padding:3px 8px 3px 12px;font-size:12.5px}
+.srow .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.srow i{font-style:normal;color:var(--muted);font-size:11px}.srow.bad i{color:#e5484d}
+.sb{border:1px solid var(--line);background:transparent;color:var(--text);border-radius:5px;padding:2px 6px;font-size:12px;cursor:pointer;min-width:26px}
+#stage{position:absolute;inset:0;display:none;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));grid-auto-rows:minmax(0,1fr);gap:2px;background:var(--line);z-index:5}
+.tile{display:flex;flex-direction:column;min-height:0;background:#1b1f27}
+.tileh{font-size:11px;padding:2px 8px;color:#aab;background:#11141a}
+.tile iframe{flex:1;border:0;width:100%;min-height:0}
+.pp select,.pp input[type=text]{width:100%;box-sizing:border-box;padding:4px;margin:0 0 6px;border:1px solid var(--line);border-radius:5px;background:var(--bg);color:var(--text)}
+.tslot{display:grid;grid-template-columns:40px 1fr;gap:6px;align-items:center;margin-bottom:6px;font-size:12px}
+canvas.th{width:40px;height:40px;border:1px solid var(--line);border-radius:4px;background:repeating-conic-gradient(#8884 0 25%,transparent 0 50%) 0 0/10px 10px}
+#uvc{width:100%;aspect-ratio:1;border:1px solid var(--line);border-radius:6px}
+.chk{font-size:12px;padding:3px 0;cursor:pointer}.sev-error{color:#e5484d}.sev-warn{color:#d9822b}.sev-info{color:var(--muted)}
+#cmpLine{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--accent);pointer-events:none;display:none;z-index:4}
+.rsGrid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px}
+.rsGrid figure{margin:0;font-size:11px;color:var(--muted);text-align:center}
+.rsGrid canvas{display:block;width:100%;height:auto;aspect-ratio:1;border:1px solid var(--line);border-radius:4px;background:repeating-conic-gradient(#8884 0 25%,transparent 0 50%) 0 0/10px 10px}
+/* --- Würfel / Textur-Upload / Himmel: touchfreundlich (>= 44 px), keine Änderung bestehender Bereiche --- */
+.t44{touch-action:manipulation}
+@media (pointer:coarse){.t44{min-height:44px;min-width:44px}}
+.p44{min-height:44px;box-sizing:border-box;touch-action:manipulation}
+.btn.p44{font-size:15px}
+.row.c.p44 label{flex:1;align-items:center;min-height:44px;cursor:pointer}
+.row.c.p44 input[type=checkbox]{width:26px;height:26px;margin:0 4px;flex:none}
+.row.c.p44 select{min-height:44px;width:58%}
+.row.p44 input[type=range]{height:34px;margin:0;touch-action:pan-y}
+#cubeBox,#skyBox{margin-bottom:6px}
+#skyThumb{display:block;width:100%;height:auto;aspect-ratio:2/1;border:1px solid var(--line);border-radius:6px;background:repeating-conic-gradient(#8884 0 25%,transparent 0 50%) 0 0/10px 10px}
+</style>
+<script>
+// Logger: läuft vor dem Modul-Skript, damit auch Ladefehler der Importe erfasst werden
+(() => {
+  const L = [], pad = a => a instanceof Error ? (a.stack || a.message) : typeof a === 'object' && a ? (() => { try { return JSON.stringify(a); } catch { return String(a); } })() : String(a);
+  let n = 0, probed = false;
+  const g = id => document.getElementById(id);
+  const render = () => {
+    const box = g('logBody'); if (!box) return;
+    box.replaceChildren(...L.map(x => { const d = document.createElement('div'); d.className = x.l; d.textContent = `[${x.t}] ${x.l.toUpperCase()} ${x.m}`; return d; }));
+    box.scrollTop = box.scrollHeight;
+    if (g('logN')) g('logN').textContent = n ? '(' + n + ')' : '';
+  };
+  const log = (l, ...a) => {
+    L.push({ t: new Date().toLocaleTimeString('de-DE'), l, m: a.map(pad).filter(Boolean).join(' ') }); if (L.length > 300) L.shift();
+    if (l === 'error') { n++; if (g('log')) g('log').style.display = 'flex'; }
+    render();
+  };
+  window.appLog = log;
+  // Listener, Timer und ResizeObserver abfangen: gefangene Fehler enthalten Meldung + Stack (nicht verschleiert)
+  const guard = (fn, what) => typeof fn !== 'function' ? fn : (fn.__g ||= function (...a) { try { return fn.apply(this, a); } catch (e) { log('error', `Fehler in ${what}:`, e); } });
+  const ael = EventTarget.prototype.addEventListener, rel = EventTarget.prototype.removeEventListener;
+  EventTarget.prototype.addEventListener = function (t, f, o) { return ael.call(this, t, guard(f, `Listener „${t}“`), o); };
+  EventTarget.prototype.removeEventListener = function (t, f, o) { return rel.call(this, t, f?.__g || f, o); };
+  ['setTimeout', 'setInterval', 'requestAnimationFrame'].forEach(k => { const o = window[k].bind(window); window[k] = (f, ...a) => o(guard(f, k), ...a); });
+  const RO = window.ResizeObserver;
+  if (RO) window.ResizeObserver = class extends RO { constructor(cb) { super(guard(cb, 'ResizeObserver')); } };
+  ['error', 'warn'].forEach(k => { const o = console[k].bind(console); console[k] = (...a) => { o(...a); log(k, ...a); }; });
+  addEventListener('error', e => {
+    if (e.target && e.target !== window) { log('error', 'Ressource nicht ladbar:', e.target.src || e.target.href); return; }
+    if (/^Script error/i.test(e.message) && !e.filename) { // verschleiert: Quelle unbekannt
+      if (!window.__ready) { log('error', e.message); probe(); return; }
+      e.preventDefault(); e.stopImmediatePropagation(); // nicht als "Uncaught" an Konsole/Host weitermelden
+      const fremd = [...document.scripts].map(x => x.src).filter(x => x && !/jsdelivr/.test(x)).join(', ') || 'keine';
+      log('warn', `Verschleierter Fehler ohne Quelle nach dem Start (${Math.round(performance.now())} ms). Umgebung: ${top !== window ? 'eingebettet (iframe)' : 'Hauptfenster'} · ${location.protocol} · window.claude: ${window.claude ? 'ja' : 'nein'} · fremde Skripte: ${fremd}. Fehler aus dem Editor-Code stünden mit Stack im Log; dieser stammt vermutlich vom Browser bzw. der einbettenden Seite.`);
+      return;
+    }
+    log('error', e.message + (e.filename ? ` (${e.filename.split('/').pop()}:${e.lineno}:${e.colno})` : ''), e.error || '');
+  }, true);
+  addEventListener('unhandledrejection', e => log('error', 'Unbehandeltes Promise-Rejection:', e.reason));
+  addEventListener('securitypolicyviolation', e => log('error', 'CSP blockiert:', e.blockedURI, e.violatedDirective));
+  function probe() { // verschleierte Fehler: Module einzeln prüfen
+    if (probed) return; probed = true;
+    const map = JSON.parse(document.querySelector('script[type=importmap]').textContent).imports;
+    const url = s => map[s] || Object.keys(map).filter(k => k.endsWith('/') && s.startsWith(k)).map(k => map[k] + s.slice(k.length))[0];
+    log('info', 'Diagnose: prüfe Module einzeln …');
+    ['three', 'three/addons/controls/OrbitControls.js', 'three/addons/controls/TransformControls.js', 'three/addons/loaders/GLTFLoader.js', 'three/addons/exporters/GLTFExporter.js', 'three/addons/environments/RoomEnvironment.js'].forEach(s =>
+      import(s).then(() => log('info', 'OK ' + s), e => {
+        log('error', 'FEHLER ' + s + ': ' + (e.message || e));
+        fetch(url(s), { mode: 'cors' }).then(r => log('info', `fetch ${url(s)} → HTTP ${r.status}`), x => log('error', `fetch ${url(s)} fehlgeschlagen: ${x.message} (Netzwerk, CORS oder CSP?)`));
+      }));
+  }
+  setTimeout(() => { if (!window.__ready) probe(); }, 6000);
+  log('info', 'WebGL2: ' + (document.createElement('canvas').getContext('webgl2') ? 'verfügbar' : 'NICHT verfügbar') + ' · ' + navigator.userAgent);
+  addEventListener('DOMContentLoaded', () => {
+    g('logBtn').onclick = () => { const p = g('log'); p.style.display = p.style.display === 'flex' ? 'none' : 'flex'; };
+    g('logClose').onclick = () => { g('log').style.display = 'none'; };
+    g('logClear').onclick = () => { L.length = 0; n = 0; render(); };
+    g('logCopy').onclick = async () => {
+      const txt = L.map(x => `[${x.t}] ${x.l.toUpperCase()} ${x.m}`).join('\n');
+      try { await navigator.clipboard.writeText(txt); log('info', 'Log in die Zwischenablage kopiert.'); }
+      catch { const r = document.createRange(); r.selectNodeContents(g('logBody')); getSelection().removeAllRanges(); getSelection().addRange(r); log('info', 'Zwischenablage gesperrt: Text ist markiert, bitte mit Strg+C kopieren.'); }
+    };
+    render();
+  });
+})();
+</script>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<header id="top">
+  <button class="btn" id="open">Importieren (.glb / .gltf / .json / .js)</button>
+  <input type="file" id="file" multiple accept=".glb,.gltf,.json,.js,.bin,.png,.jpg,.jpeg,.webp,.ktx2,.avif,.gif,.bmp,.svg,.ico,.tga,.dds,.exr,.hdr,.tif,.tiff,.heic,.heif" hidden>
+  <button class="btn alt" id="export">Szene als GLB exportieren</button>
+  <button class="btn alt t44" id="newCubeTop" title="Neuen texturlosen Würfel erzeugen">＋ Neuer Würfel</button>
+  <button class="btn alt" id="undo" title="Strg+Z">↶ Undo</button>
+  <button class="btn alt" id="redo" title="Strg+Y">↷ Redo</button>
+  <button class="btn alt" id="logBtn" title="Fehlerprotokoll">Log <span id="logN"></span></button>
+  <span class="sp"></span>
+  <progress id="exBar" max="6" value="0"></progress>
+  <span id="exTxt">Export bereit.</span>
+  <a id="exLink" href="#" style="display:none;font-size:12px;color:var(--accent)"></a>
+</header>
+<div id="main">
+  <div id="left">
+    <h1>Scene Explorer</h1>
+    <div id="tb">
+      <button class="btn alt t44" id="newCube" title="Neuen texturlosen Würfel erzeugen">Neuer Würfel</button>
+      <button class="btn alt" id="grp" title="Strg+G: Auswahl gruppieren bzw. leere Gruppe anlegen">Neue Gruppe</button>
+      <button class="btn alt" id="dup" title="Strg+D">Duplizieren</button>
+      <button class="btn alt" id="iso">Isolieren</button>
+      <button class="btn alt" id="showall">Alle einblenden</button>
+      <button class="btn alt" id="delsel" title="Entf">Löschen</button>
+    </div>
+    <div id="tree"></div>
+    <div id="scr" style="display:none"><h1>Skripte <button class="sb" id="scrStopAll" title="Alle laufenden Skripte stoppen">Alle stoppen</button></h1><div id="scrList"></div></div>
+  </div>
+  <div id="view"><div id="drop">Dateien hier ablegen</div><div id="stage"></div><div id="status">Leere Szene. Mehrere Modelle per Button oder Drag &amp; Drop importieren. Strg/Umschalt = Mehrfachauswahl.</div></div>
+  <aside id="right">
+    <h1>Transformation</h1>
+    <div class="mode"><button class="btn alt on" data-m="translate" title="W">Verschieben</button><button class="btn alt" data-m="rotate" title="E">Rotieren</button><button class="btn alt" data-m="scale" title="R">Skalieren</button></div>
+    <div id="xf"></div>
+    <p class="hint">Numerische Eingabe gilt für ein einzelnes Objekt; Gizmos transformieren auch mehrere gemeinsam. Bei .gltf bitte .bin und Texturen mit auswählen.</p>
+    <div id="cubeBox" style="display:none">
+      <h1>Würfel-Textur</h1>
+      <button class="btn p44" id="cubeUp">Textur hochladen</button>
+      <div class="row c p44" style="margin-top:8px"><label for="cubeSlot">Slot</label><select id="cubeSlot"></select></div>
+      <p class="hint">Standard: Base Color. PNG, JPG, WebP, AVIF, GIF, BMP, SVG, ICO, TGA, DDS, KTX2, EXR, HDR, TIFF; jede Auflösung (zu große Bilder werden mit Hinweis verkleinert). Ein 2:1-Panorama/HDRI, ein Würfelkreuz oder sechs Seiten (px/nx/py/ny/pz/nz, mehrere Dateien wählen) werden automatisch als Himmel erkannt. Bild-Dateien lassen sich auch auf den Viewport ziehen.</p>
+    </div>
+    <h1>Schnittansicht</h1>
+    <div class="row c"><label for="secOn">Schnittebene aktiv</label><input type="checkbox" id="secOn"></div>
+    <div class="row c"><label for="secAx">Achse</label><select id="secAx"><option>X</option><option selected>Y</option><option>Z</option></select></div>
+    <div class="row c"><label for="secFlip">Andere Seite zeigen</label><input type="checkbox" id="secFlip"></div>
+    <div class="row"><label for="secOff">Position<output id="secOut"></output></label><input type="range" id="secOff" step="any" min="0" max="1" value="0.5"></div>
+    <div id="skyBox">
+      <h1>Himmel</h1>
+      <canvas id="skyThumb" width="256" height="128"></canvas>
+      <p class="hint" id="skyInfo"></p>
+      <div class="mode"><button class="btn p44" id="skyLoad">Himmel laden …</button><button class="btn alt p44" id="skyRemove">Himmel entfernen</button></div>
+      <button class="btn alt p44" id="skyAsTex" style="display:none;margin:0 0 8px">Stattdessen als Textur verwenden</button>
+      <div class="row c p44"><label for="skyOn">Himmel aktiv</label><input type="checkbox" id="skyOn"></div>
+      <div class="row c p44"><label for="skyBg">Himmel als Hintergrund sichtbar</label><input type="checkbox" id="skyBg"></div>
+      <div class="row c p44"><label for="skyLit">Beleuchtung durch Himmel</label><input type="checkbox" id="skyLit"></div>
+      <div class="row c p44"><label for="skySun">Sonnenlicht aus Himmel ableiten</label><input type="checkbox" id="skySun"></div>
+      <div class="row p44"><label for="skyInt">Intensität<output id="skyIntO"></output></label><input type="range" id="skyInt" min="0" max="4" step="0.01" value="1"></div>
+      <div class="row p44"><label for="skyRot">Drehung (Y-Achse)<output id="skyRotO"></output></label><input type="range" id="skyRot" min="0" max="360" step="1" value="0"></div>
+      <div class="row p44"><label for="skyBlur">Hintergrund-Unschärfe<output id="skyBlurO"></output></label><input type="range" id="skyBlur" min="0" max="1" step="0.01" value="0"></div>
+      <p class="hint">Der Himmel gehört nur zur Darstellung (auch in Vergleichs- und Schnittansicht). Er wird nicht in den GLB-Export übernommen und erscheint nicht in den Textur-Slots.</p>
+    </div>
+    <h1>Material-Editor</h1>
+    <p id="matInfo"></p>
+    <div id="controls"></div>
+    <div id="pp" class="pp"></div>
+  </aside>
+</div>
+
+<div id="log"><div id="logBar"><b>Log</b><span class="sp"></span><button class="btn alt" id="logCopy">Kopieren</button><button class="btn alt" id="logClear">Leeren</button><button class="btn alt" id="logClose">Schließen</button></div><div id="logBody"></div></div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { TransformControls } from 'three/addons/controls/TransformControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+// Texturen ohne Blob-URL laden: <img src="blob-request://…"> wird von der CSP (img-src) blockiert.
+// Darum merken wir uns jeden Blob zur URL und lesen das Bild stattdessen über eine data:-URL (Fallback: createImageBitmap).
+const blobByUrl = new Map();
+try {
+  const _cou = URL.createObjectURL.bind(URL), _rou = URL.revokeObjectURL.bind(URL);
+  URL.createObjectURL = b => { const u = _cou(b); if (b instanceof Blob) blobByUrl.set(u, b); return u; };
+  URL.revokeObjectURL = u => { blobByUrl.delete(u); return _rou(u); };
+} catch (e) { console.warn('createObjectURL nicht umschreibbar:', e); }
+class DataUrlTextureLoader extends THREE.TextureLoader {
+  load(url, onLoad, onProgress, onError) {
+    const blob = blobByUrl.get(url);
+    if (!blob) return super.load(url, onLoad, onProgress, onError);
+    const tex = new THREE.Texture();
+    const done = img => { tex.image = img; tex.needsUpdate = true; onLoad && onLoad(tex); };
+    const fail = e => onError ? onError(e) : console.error(e);
+    const viaBitmap = () => createImageBitmap(blob).then(done, fail);
+    const fr = new FileReader();
+    fr.onerror = viaBitmap;
+    fr.onload = () => { const img = new Image(); img.onload = () => done(img); img.onerror = viaBitmap; img.src = fr.result; };
+    fr.readAsDataURL(blob);
+    return tex;
+  }
+}
+const dataUrlTextures = parser => { // GLTFLoader-Plugin: ersetzt den Textur-Lader
+  const o = parser.options, tl = new DataUrlTextureLoader(o.manager);
+  tl.setCrossOrigin(o.crossOrigin); tl.setRequestHeader(o.requestHeader);
+  parser.textureLoader = tl;
+  return { name: 'APP_data_url_textures' };
+};
+try {
+
+const view = document.getElementById('view'), statusEl = document.getElementById('status');
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+view.prepend(renderer.domElement);
+
+const scene = new THREE.Scene();
+const pmrem = new THREE.PMREMGenerator(renderer);
+const roomRT = pmrem.fromScene(new RoomEnvironment(), 0.04); scene.environment = roomRT.texture; // roomRT: Rückfall, wenn kein Himmel aktiv ist
+const key = new THREE.DirectionalLight(0xffffff, 1.5); key.position.set(3, 5, 4); scene.add(key);
+const keyOrig = { pos: key.position.clone(), color: key.color.clone(), i: key.intensity }; // Ausgangszustand für „Himmel entfernen“/Sonnen-Schalter
+
+const camera = new THREE.PerspectiveCamera(45, 1, 0.01, 1000);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+
+new ResizeObserver(() => {
+  const w = view.clientWidth, h = view.clientHeight;
+  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+}).observe(view);
+
+// ---- Material-Parameter ----
+const P = [
+  { k: 'color', l: 'Base Color', t: 'color' },
+  { k: 'roughness', l: 'Roughness', max: 1, def: 1 },
+  { k: 'metalness', l: 'Metalness', max: 1, def: 0 },
+  { k: 'opacity', l: 'Opacity', max: 1, def: 1 },
+  { k: 'emissive', l: 'Emissive Color', t: 'color' },
+  { k: 'emissiveIntensity', l: 'Emissive Intensity', max: 5, def: 1 },
+  { k: 'normalScale', l: 'Normal Map Strength', max: 3, def: 1 },
+  { k: 'aoMapIntensity', l: 'AO Intensity', max: 2, def: 1 },
+  { k: 'clearcoat', l: 'Clearcoat', max: 1, def: 0 },
+  { k: 'clearcoatRoughness', l: 'Clearcoat Roughness', max: 1, def: 0 },
+  { k: 'ior', l: 'IOR', min: 1, max: 2.333, step: 0.001, def: 1.5 },
+  { k: 'transmission', l: 'Transmission', max: 1, def: 0 },
+  { k: 'sheen', l: 'Sheen', max: 1, def: 0 },
+  { k: 'sheenRoughness', l: 'Sheen Roughness', max: 1, def: 1 },
+  { k: 'anisotropy', l: 'Anisotropy', max: 1, def: 0 },
+  { k: 'anisotropyRotation', l: 'Anisotropy Rotation', max: 6.283, def: 0 },
+  { k: 'specularIntensity', l: 'Specular Intensity', max: 1, def: 1 },
+  { k: 'specularColor', l: 'Specular Color', t: 'color', def: '#ffffff' }
+];
+let mats = [];
+const ui = {};
+
+const getV = (m, p) => {
+  if (!m) return p.def ?? '#000000';
+  if (p.k === 'normalScale') return m.normalScale?.x ?? 1;
+  const v = m[p.k];
+  if (p.t === 'color') return v?.isColor ? '#' + v.getHexString() : (p.def ?? '#000000');
+  return v ?? p.def;
+};
+const setV = (m, p, v) => {
+  switch (p.k) {
+    case 'normalScale': m.normalScale.set(v, v); break;
+    case 'opacity': { const t = v < 1; if (m.transparent !== t) { m.transparent = t; m.needsUpdate = true; } m.opacity = v; break; }
+    case 'sheen': m.sheen = v; if (v > 0 && m.sheenColor.getHex() === 0) m.sheenColor.set(0xffffff); break;
+    case 'transmission': m.transmission = v; if (v > 0 && m.thickness === 0) m.thickness = 0.5; break;
+    default: p.t === 'color' ? m[p.k].set(v) : (m[p.k] = v);
+  }
+};
+
+const box = document.getElementById('controls');
+P.forEach(p => {
+  const row = document.createElement('div');
+  row.className = 'row' + (p.t ? ' c' : '');
+  const id = 'p_' + p.k;
+  if (p.t) row.innerHTML = `<label for="${id}">${p.l}</label><input type="color" id="${id}">`;
+  else row.innerHTML = `<label for="${id}">${p.l}<output></output></label><input type="range" id="${id}" min="${p.min ?? 0}" max="${p.max}" step="any">`;
+  box.appendChild(row);
+  const input = row.querySelector('input'), out = row.querySelector('output');
+  ui[p.k] = { input, out };
+  input.addEventListener('input', () => {
+    const v = p.t ? input.value : parseFloat(input.value);
+    input.closest('.row').classList.remove('mixed');
+    if (out) out.textContent = v.toFixed(3);
+    matEdit(p, v);
+  });
+  input.addEventListener('change', () => matCommit(p));
+});
+function syncUI() {
+  P.forEach(p => {
+    const vs = mats.map(m => getV(m, p)), v = getV(mats[0], p), { input, out } = ui[p.k];
+    const mixed = vs.some(x => p.t ? x !== v : Math.abs(x - v) > 1e-4);
+    input.value = v; input.closest('.row').classList.toggle('mixed', mixed);
+    if (out) out.textContent = mixed ? `≠ ${Math.min(...vs).toFixed(2)} – ${Math.max(...vs).toFixed(2)}` : Number(v).toFixed(3);
+  });
+}
+
+// ---- Materialien in MeshPhysicalMaterial umwandeln ----
+const COPY = ['name','color','map','roughness','roughnessMap','metalness','metalnessMap','normalMap','normalMapType','bumpMap','bumpScale','aoMap','aoMapIntensity','emissive','emissiveMap','emissiveIntensity','alphaMap','alphaTest','displacementMap','displacementScale','side','transparent','opacity','vertexColors','flatShading','envMapIntensity'];
+function toPhysical(m) {
+  if (m.isMeshPhysicalMaterial) return m;
+  const p = new THREE.MeshPhysicalMaterial();
+  COPY.forEach(k => {
+    const v = m[k]; if (v === undefined || v === null) return;
+    p[k] = v.isColor ? v.clone() : (v.isVector2 ? v.clone() : v);
+  });
+  if (m.normalScale) p.normalScale.copy(m.normalScale);
+  return p;
+}
+// ---- Szene, Auswahl, Historie ----
+const $ = id => document.getElementById(id), tree = $('tree');
+const world = new THREE.Group(); world.name = 'Szene'; scene.add(world);
+const matsOf = o => Array.isArray(o.material) ? o.material : [o.material];
+const meshesOf = o => { const a = []; o.traverse(c => { if (c.isMesh) a.push(c); }); return a; };
+const hasMesh = o => { let f = false; o.traverse(c => { if (c.isMesh) f = true; }); return f; };
+const shown = c => c.isMesh || c.userData.group || hasMesh(c);
+const inWorld = o => { for (let p = o; p; p = p.parent) if (p === world) return true; return false; };
+const isAnc = (a, o) => { for (let p = o.parent; p; p = p.parent) if (p === a) return true; return false; };
+const visChain = o => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
+const label = o => o.name || (o.isMesh ? 'Mesh' : o.userData.model ? 'Modell' : 'Gruppe');
+const texOf = m => Object.values(m).filter(v => v?.isTexture);
+let sel = [], hi = [], isoHidden = null;
+const expanded = new Set();
+const topOf = l => l.filter(o => !l.some(p => p !== o && isAnc(p, o)));
+const topSel = () => topOf(sel);
+const selMeshes = () => sel.length ? [...new Set(sel.flatMap(meshesOf))] : meshesOf(world);
+const selMats = () => [...new Set(selMeshes().flatMap(matsOf))];
+
+const origMat = new WeakMap(); // Mesh → Original-Material (Klon beim Import) für Vergleich/Wiederherstellen
+function collect(root) { // Konvertierung wie bisher; geteilte Materialien bleiben geteilt
+  const cache = new Map(), conv = m => (cache.has(m) || cache.set(m, toPhysical(m)), cache.get(m));
+  root.traverse(o => { if (o.isMesh) { o.material = Array.isArray(o.material) ? o.material.map(conv) : conv(o.material); if (!origMat.has(o)) origMat.set(o, Array.isArray(o.material) ? o.material.map(x => x.clone()) : o.material.clone()); } });
+}
+function disposeTree(o) { // nur freigeben, was in der Szene nicht mehr benutzt wird
+  const g = new Set(), m = new Set(), t = new Set();
+  world.traverse(n => { if (n.isMesh) { g.add(n.geometry); matsOf(n).forEach(x => { m.add(x); texOf(x).forEach(y => t.add(y)); }); } });
+  o.traverse(n => { if (!n.isMesh) return; if (!g.has(n.geometry)) n.geometry.dispose();
+    matsOf(n).forEach(x => { if (!m.has(x)) x.dispose(); texOf(x).forEach(y => { if (!t.has(y)) y.dispose(); }); }); });
+}
+
+const undoS = [], redoS = [];
+const discard = c => { (c.items || [c]).forEach(x => x.det && x.obj && disposeTree(x.obj)); skyGC(); };
+const hist = () => { $('undo').disabled = !undoS.length; $('redo').disabled = !redoS.length; };
+function exec(c, applied, quiet) {
+  if (!applied) c.do();
+  undoS.push(c); redoS.splice(0).forEach(discard);
+  if (undoS.length > 100) discard(undoS.shift());
+  refresh(quiet); hist();
+}
+const undo = () => { const c = undoS.pop(); if (c) { c.undo(); redoS.push(c); refresh(); } hist(); };
+const redo = () => { const c = redoS.pop(); if (c) { c.do(); undoS.push(c); refresh(); } hist(); };
+const batch = items => ({ items, do: () => items.forEach(i => i.do()), undo: () => [...items].reverse().forEach(i => i.undo()) });
+const mk = (obj, parent, addFirst) => { // Hinzufügen/Entfernen; "det" = Objekt aktuell abgekoppelt
+  const idx = parent.children.indexOf(obj), c = { obj, det: addFirst };
+  const A = () => { place(obj, parent, idx < 0 ? undefined : idx); c.det = false; }, R = () => { parent.remove(obj); c.det = true; };
+  c.do = addFirst ? A : R; c.undo = addFirst ? R : A; return c;
+};
+function place(o, parent, i) { // Elternwechsel an definierter Position
+  parent.add(o);
+  if (i !== undefined) { const a = parent.children; a.splice(a.indexOf(o), 1); a.splice(Math.min(i, a.length), 0, o); }
+}
+function moveCmd(o, np) { // Umhängen unter Erhalt der Weltposition
+  const op = o.parent, oi = op.children.indexOf(o), os = snap(o), ns = { p: new THREE.Vector3(), q: new THREE.Quaternion(), s: new THREE.Vector3() };
+  np.updateWorldMatrix(true, false); o.updateWorldMatrix(true, false);
+  np.matrixWorld.clone().invert().multiply(o.matrixWorld).decompose(ns.p, ns.q, ns.s);
+  return { do: () => { place(o, np); applySnap(o, ns); }, undo: () => { place(o, op, oi); applySnap(o, os); } };
+}
+function setProp(objs, key, fn) {
+  const old = objs.map(o => o[key]), nw = objs.map(fn);
+  exec({ do: () => objs.forEach((o, i) => o[key] = nw[i]), undo: () => objs.forEach((o, i) => o[key] = old[i]) });
+}
+
+// ---- Transform-Gizmo ----
+const tc = new TransformControls(camera, renderer.domElement);
+scene.add(tc.getHelper());
+const pivot = new THREE.Object3D(); scene.add(pivot);
+let before = [], rels = [];
+const snap = o => ({ p: o.position.clone(), q: o.quaternion.clone(), s: o.scale.clone() });
+const applySnap = (o, s) => { o.position.copy(s.p); o.quaternion.copy(s.q); o.scale.copy(s.s); };
+const same = (a, b) => a.p.equals(b.p) && a.q.equals(b.q) && a.s.equals(b.s);
+function pushXf(objs, bef) {
+  const after = objs.map(snap);
+  exec({ do: () => objs.forEach((o, i) => applySnap(o, after[i])), undo: () => objs.forEach((o, i) => applySnap(o, bef[i])) }, true);
+}
+function attachSel() {
+  const t = topSel();
+  if (!t.length) return tc.detach();
+  if (t.length === 1) return tc.attach(t[0]);
+  const b = new THREE.Box3(); t.forEach(o => b.expandByObject(o));
+  b.getCenter(pivot.position); pivot.quaternion.identity(); pivot.scale.set(1, 1, 1); pivot.updateMatrixWorld();
+  tc.attach(pivot);
+}
+tc.addEventListener('dragging-changed', e => { controls.enabled = !e.value; });
+tc.addEventListener('mouseDown', () => {
+  const t = topSel(); before = t.map(snap);
+  if (t.length > 1) { pivot.updateMatrixWorld(); const inv = pivot.matrixWorld.clone().invert(); rels = t.map(o => (o.updateWorldMatrix(true, false), inv.clone().multiply(o.matrixWorld))); }
+});
+tc.addEventListener('objectChange', () => {
+  const t = topSel();
+  if (t.length > 1 && tc.object === pivot) {
+    pivot.updateMatrixWorld();
+    t.forEach((o, i) => { const m = pivot.matrixWorld.clone().multiply(rels[i]); o.parent.updateWorldMatrix(true, false); m.premultiply(o.parent.matrixWorld.clone().invert()); m.decompose(o.position, o.quaternion, o.scale); });
+  }
+  syncXf();
+});
+tc.addEventListener('mouseUp', () => {
+  const t = topSel();
+  if (t.length && before.length === t.length && !t.every((o, i) => same(before[i], snap(o)))) pushXf(t, before);
+  before = [];
+});
+document.querySelectorAll('.mode .btn').forEach(b => b.onclick = () => setMode(b.dataset.m));
+function setMode(m) { tc.setMode(m); document.querySelectorAll('.mode .btn').forEach(b => b.classList.toggle('on', b.dataset.m === m)); }
+
+// numerische Eingabe
+const xf = [];
+[['Position', 'p', 0.01], ['Rotation °', 'r', 1], ['Skalierung', 's', 0.01]].forEach(([l, k, st]) => {
+  const r = document.createElement('div'); r.className = 'xrow'; r.innerHTML = `<label>${l}</label>`;
+  for (let i = 0; i < 3; i++) { const inp = document.createElement('input'); inp.type = 'number'; inp.step = st; r.appendChild(inp); xf.push([k, i, inp]); inp.onchange = () => xfEdit(k, i, inp); }
+  $('xf').appendChild(r);
+});
+function syncXf() {
+  const t = topSel(), o = t.length === 1 ? t[0] : null;
+  xf.forEach(([k, i, inp]) => { inp.disabled = !o; inp.value = o ? +(k === 'p' ? o.position.getComponent(i) : k === 'r' ? THREE.MathUtils.radToDeg(o.rotation['xyz'[i]]) : o.scale.getComponent(i)).toFixed(4) : ''; });
+}
+function xfEdit(k, i, inp) {
+  const t = topSel(), o = t[0], v = parseFloat(inp.value);
+  if (t.length !== 1 || isNaN(v)) return syncXf();
+  const b = snap(o);
+  if (k === 'p') o.position.setComponent(i, v); else if (k === 'r') o.rotation['xyz'[i]] = THREE.MathUtils.degToRad(v); else o.scale.setComponent(i, v || 1e-4);
+  pushXf([o], [b]);
+}
+
+// ---- Auswahl & Hervorhebung ----
+let onSel = () => {}; // Hook für die Nachbearbeitungs-Panels (Texturen, UV)
+function refresh(noMat) {
+  sel = sel.filter(inWorld);
+  hi.forEach(h => { scene.remove(h); h.geometry.dispose(); h.material.dispose(); });
+  hi = sel.map(o => { const h = new THREE.BoxHelper(o, 0x3b6df0); h.material.depthTest = false; h.renderOrder = 999; scene.add(h); return h; });
+  attachSel(); buildTree(); syncXf(); secUpdate();
+  mats = selMats();
+  $('matInfo').textContent = sel.length ? `${selMeshes().length} Mesh(es) · ${mats.length} Material(ien). Geteilte Materialien werden beim Bearbeiten automatisch getrennt.` : 'Keine Auswahl: Änderungen gelten für alle Materialien der Szene.';
+  if (!noMat) syncUI();
+  onSel();
+}
+function select(list, toggle) {
+  if (toggle) { const s = new Set(sel); list.forEach(o => s.has(o) ? s.delete(o) : s.add(o)); sel = [...s]; } else sel = list;
+  refresh();
+}
+const reveal = o => { for (let p = o.parent; p && p !== world; p = p.parent) expanded.add(p.uuid); if (o.parent) expanded.add(o.parent.uuid); };
+
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(); let down = null;
+const cv = renderer.domElement;
+cv.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY, tc.axis]; });
+cv.addEventListener('pointerup', e => {
+  const d = down; down = null;
+  if (!d || e.button !== 0 || d[2] || tc.dragging || Math.hypot(e.clientX - d[0], e.clientY - d[1]) > 4) return;
+  const r = cv.getBoundingClientRect();
+  ndc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
+  ray.setFromCamera(ndc, camera);
+  const hit = ray.intersectObject(world, true).find(h => h.object.isMesh && visChain(h.object) && (!sec.on || plane.distanceToPoint(h.point) >= 0));
+  const add = e.ctrlKey || e.metaKey || e.shiftKey;
+  if (hit) { reveal(hit.object); select([hit.object], add); } else if (!add) select([]);
+});
+
+// ---- Scene Explorer ----
+function buildTree() {
+  tree.textContent = '';
+  const walk = (o, d) => {
+    const kids = o.children.filter(c => shown(c)), open = expanded.has(o.uuid);
+    const row = document.createElement('div'); row._o = o; row.draggable = true;
+    row.className = 'node' + (sel.includes(o) ? ' sel' : '') + (o.visible ? '' : ' off');
+    row.style.paddingLeft = 4 + d * 14 + 'px';
+    row.innerHTML = '<i class="car"></i><span class="nm"></span><span class="act"><b data-a="vis" title="Ein-/Ausblenden">◉</b><b data-a="iso" title="Isolieren">◎</b><b data-a="ren" title="Umbenennen">✎</b><b data-a="del" title="Löschen">✕</b></span>';
+    row.firstChild.textContent = kids.length ? (open ? '▾' : '▸') : '';
+    row.querySelector('.nm').textContent = (o.isMesh ? '▣ ' : '▤ ') + label(o);
+    tree.appendChild(row);
+    if (open) kids.forEach(k => walk(k, d + 1));
+  };
+  world.children.filter(c => shown(c)).forEach(m => walk(m, 0));
+}
+tree.addEventListener('click', e => {
+  const row = e.target.closest('.node'); if (!row) return;
+  const o = row._o, a = e.target.dataset.a;
+  if (e.target.classList.contains('car')) { expanded.has(o.uuid) ? expanded.delete(o.uuid) : expanded.add(o.uuid); return buildTree(); }
+  if (a === 'vis') setProp([o], 'visible', x => !x.visible);
+  else if (a === 'iso') isolate([o]);
+  else if (a === 'ren') rename(row);
+  else if (a === 'del') del([o]);
+  else select([o], e.ctrlKey || e.metaKey || e.shiftKey);
+});
+tree.addEventListener('dblclick', e => { const row = e.target.closest('.node'); if (row && e.target.classList.contains('nm')) rename(row); });
+function rename(row) {
+  const o = row._o, inp = document.createElement('input'); let done = false;
+  inp.value = o.name || label(o); row.draggable = false; row.querySelector('.nm').replaceChildren(inp); inp.focus(); inp.select();
+  const fin = ok => { if (done) return; done = true; const v = inp.value.trim(); if (ok && v && v !== o.name) setProp([o], 'name', () => v); else buildTree(); };
+  inp.onclick = e => e.stopPropagation();
+  inp.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') fin(true); if (e.key === 'Escape') fin(false); };
+  inp.onblur = () => fin(true);
+}
+function newGroup() {
+  const t = topSel(), g = new THREE.Group(); g.name = 'Gruppe'; g.userData.group = true;
+  const par = t.length && t.every(o => o.parent === t[0].parent) ? t[0].parent : world;
+  if (t.length) { const b = new THREE.Box3(); t.forEach(o => b.expandByObject(o)); par.worldToLocal(b.getCenter(g.position)); }
+  const add = mk(g, par, true); add.do(); g.updateWorldMatrix(true, true);
+  expanded.add(g.uuid); exec(batch([add, ...t.map(o => moveCmd(o, g))])); select([g]);
+}
+function moveTo(objs, tgt) {
+  const t = topOf(objs).filter(o => o !== tgt && !isAnc(o, tgt) && o.parent !== tgt);
+  if (!t.length) return;
+  expanded.add(tgt.uuid); tgt.updateWorldMatrix(true, false);
+  exec(batch(t.map(o => moveCmd(o, tgt))));
+}
+let drag = null;
+const dropTarget = e => { const row = e.target.closest('.node'), t = row ? row._o : world; return drag && !t.isMesh ? t : null; };
+const clearDrop = () => tree.querySelectorAll('.drop').forEach(n => n.classList.remove('drop'));
+tree.addEventListener('dragstart', e => {
+  const row = e.target.closest('.node'); if (!row) return;
+  drag = topOf(sel.includes(row._o) ? sel : [row._o]); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', row._o.uuid);
+});
+tree.addEventListener('dragover', e => { const t = dropTarget(e); clearDrop(); if (!t) return; e.preventDefault(); e.target.closest('.node')?.classList.add('drop'); });
+tree.addEventListener('drop', e => { e.preventDefault(); const t = dropTarget(e); clearDrop(); if (t) moveTo(drag, t); drag = null; });
+tree.addEventListener('dragend', () => { clearDrop(); drag = null; });
+function del(objs) {
+  const t = topOf(objs.filter(o => o.parent)); if (!t.length) return;
+  exec(batch(t.map(o => mk(o, o.parent, false))));
+}
+function dup(objs) {
+  const cmds = [], out = [];
+  topOf(objs).forEach(o => {
+    const c = o.clone(true), mm = new Map(), f = m => (mm.has(m) || mm.set(m, m.clone()), mm.get(m));
+    c.traverse(n => { if (!n.isMesh) return; n.geometry = n.geometry.clone(); n.material = Array.isArray(n.material) ? n.material.map(f) : f(n.material); });
+    c.name = label(o) + ' Kopie';
+    if (o.userData.model) c.position.x += new THREE.Box3().setFromObject(o).getSize(new THREE.Vector3()).x * 1.1 + 0.05;
+    cmds.push(mk(c, o.parent, true)); out.push(c);
+  });
+  if (cmds.length) { exec(batch(cmds)); select(out); }
+}
+function isolate(objs) {
+  if (isoHidden) { isoHidden.forEach(m => m.visible = true); isoHidden = null; }
+  else if (objs?.length) { const keep = new Set(objs.flatMap(meshesOf)); isoHidden = meshesOf(world).filter(m => m.visible && !keep.has(m)); isoHidden.forEach(m => m.visible = false); }
+  $('iso').classList.toggle('on', !!isoHidden); refresh(true);
+}
+function showAll() {
+  if (isoHidden) isolate();
+  const h = []; world.traverse(o => { if (!o.visible && o !== world) h.push(o); });
+  if (h.length) setProp(h, 'visible', () => true);
+}
+$('dup').onclick = () => dup(topSel());
+$('grp').onclick = newGroup;
+$('iso').onclick = () => isolate(topSel());
+$('showall').onclick = showAll;
+$('delsel').onclick = () => del(topSel());
+$('undo').onclick = undo; $('redo').onclick = redo;
+addEventListener('keydown', e => {
+  if (e.target.closest('input,textarea,select')) return;
+  const k = e.key.toLowerCase(), c = e.ctrlKey || e.metaKey;
+  if (c && k === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); }
+  else if (c && k === 'y') { e.preventDefault(); redo(); }
+  else if (c && k === 'd') { e.preventDefault(); dup(topSel()); }
+  else if (c && k === 'g') { e.preventDefault(); newGroup(); }
+  else if (k === 'delete' || k === 'backspace') del(topSel());
+  else if (k === 'w') setMode('translate'); else if (k === 'e') setMode('rotate'); else if (k === 'r') setMode('scale');
+  else if (k === 'h' && sel.length) setProp(topSel(), 'visible', o => !o.visible);
+  else if (k === 'escape') select([]);
+});
+
+// ---- individuelle Materialien ----
+let gest = null;
+function ensureUnique(ms) { // geteilte Materialien für die Auswahl klonen
+  const set = new Set(ms), users = new Map(), made = new Map(), sw = [];
+  world.traverse(o => { if (o.isMesh) matsOf(o).forEach(m => users.set(m, (users.get(m) || new Set()).add(o))); });
+  ms.forEach(o => matsOf(o).forEach((m, i) => {
+    if (![...users.get(m)].some(u => !set.has(u))) return;
+    if (!made.has(m)) { const c = m.clone(); c.name = (m.name || 'Material') + ' (separat)'; made.set(m, c); }
+    sw.push([o, i, m, made.get(m)]);
+  }));
+  if (!sw.length) return;
+  const put = k => sw.forEach(x => { Array.isArray(x[0].material) ? x[0].material[x[1]] = x[k] : x[0].material = x[k]; });
+  exec({ do: () => put(3), undo: () => { put(2); made.forEach(c => c.dispose()); } }, false, true);
+}
+function matEdit(p, v) {
+  if (!gest || gest.k !== p.k) { ensureUnique(selMeshes()); mats = selMats(); gest = { k: p.k, ms: mats, old: mats.map(m => getV(m, p)) }; }
+  gest.ms.forEach(m => setV(m, p, v));
+}
+function matCommit(p) {
+  const g = gest; if (!g) return; gest = null;
+  const nw = g.ms.map(m => getV(m, p));
+  exec({ do: () => g.ms.forEach((m, i) => setV(m, p, nw[i])), undo: () => g.ms.forEach((m, i) => setV(m, p, g.old[i])) }, true, true);
+}
+
+// ===== Nachbearbeitung: Texturen, UV-Ansicht, Presets, Vergleich, Prüfung =====
+// Baut auf selMats/selMeshes, ensureUnique (geteilte Materialien trennen), exec (Undo/Redo) und refresh auf.
+const SLOTS = [['map', 'Base Color', 1], ['normalMap', 'Normal'], ['roughnessMap', 'Roughness'], ['metalnessMap', 'Metalness'], ['aoMap', 'AO'], ['emissiveMap', 'Emissive', 1], ['alphaMap', 'Alpha'], ['bumpMap', 'Bump']];
+const pp = $('pp'), wait = () => new Promise(r => setTimeout(r));
+pp.innerHTML = `<h1>Texturen</h1><div id='tslots'></div><p class='hint' id='tinfo'></p>
+<h1>Auflösung reduzieren</h1>
+<div class='row c'><label for='rsTex'>Textur</label><select id='rsTex' style='width:58%'></select></div>
+<div class='row c'><label for='rsLvl'>Zielauflösung</label><select id='rsLvl' style='width:58%'><option value='4096'>4K (4096 × 4096)</option><option value='2048'>2K (2048 × 2048)</option><option value='1024'>1K (1024 × 1024)</option><option value='512'>512p (512 × 512)</option><option value='256'>256p (256 × 256)</option></select></div>
+<p class='hint' id='rsOrig'></p>
+<div id='rsPrev'><div class='rsGrid'><figure><canvas id='rsA' width='136' height='136'></canvas><figcaption>Original</figcaption></figure><figure><canvas id='rsB' width='136' height='136'></canvas><figcaption>Skaliert</figcaption></figure></div><div class='rsGrid'><figure><canvas id='rsDA' width='136' height='136'></canvas><figcaption>Detail Original</figcaption></figure><figure><canvas id='rsDB' width='136' height='136'></canvas><figcaption>Detail skaliert</figcaption></figure></div></div>
+<p class='hint' id='rsStat'></p>
+<div class='mode'><button class='btn' id='rsApply'>Anwenden</button></div>
+<div class='mode'><button class='btn alt' id='rsExport'>Skaliert exportieren (ZIP mit PNG)</button></div>
+<p class='hint'>Anwenden ersetzt die Textur nur im Material der Auswahl und lässt sich mit Strg+Z zurücknehmen. Originale bleiben unverändert, Export schreibt neue Dateien. Texturen werden nie vergrößert. Detail-Ansicht: gleicher Bildbereich, 1:1 in der Zielauflösung.</p>
+<h1>UV-Ansicht</h1><div class='row c'><label for='uvSl'>Hintergrund</label><select id='uvSl' style='width:50%'></select></div><canvas id='uvc' width='512' height='512'></canvas><p class='hint' id='uvInfo'></p>
+<h1>Material-Presets</h1><input type='text' id='prN' placeholder='Preset-Name'><button class='btn alt' id='prSave' style='width:100%;margin:0 0 6px'>Aktuelles Material speichern</button><select id='prSel'></select><div class='mode'><button class='btn alt' id='prApply'>Anwenden</button><button class='btn alt' id='prDel'>Löschen</button></div><p class='hint'>Anwenden überträgt auf alle gewählten Materialien (Texturen sind nicht Teil eines Presets).</p>
+<h1>Vergleich</h1><div class='row c'><label for='cmpOn'>Original | Bearbeitet (geteilt)</label><input type='checkbox' id='cmpOn'></div><div class='row'><input type='range' id='cmpPos' min='0' max='1' step='any' value='0.5'></div><div class='mode'><button class='btn alt' id='cmpRestore'>Original wiederherstellen</button></div>
+<h1>Modellprüfung</h1><div class='mode'><button class='btn alt' id='chkRun'>Modell prüfen</button></div><div id='chkOut'></div>`;
+const imgOk = t => { const i = t && t.image; return !!i && (i.naturalWidth ?? i.width) > 0; };
+const imgW = t => t.image.naturalWidth ?? t.image.width, imgH = t => t.image.naturalHeight ?? t.image.height;
+const texSize = t => imgOk(t) ? imgW(t) + '×' + imgH(t) : 'leer';
+const allTex = () => [...new Set(meshesOf(world).flatMap(matsOf).flatMap(texOf))];
+
+// -- Texturen: anzeigen, aus der Szene zuweisen, Datei laden, entfernen (alles mit Undo) --
+function slotCmd(k, t, tint) { // Befehl für einen Slot der aktuellen mats; tint: Würfel-Grau beim ersten Base-Color-Upload auf Weiß setzen
+  const ms = mats, old = ms.map(m => m[k] || null), oc = ms.map(m => m.color.clone()), grey = new THREE.Color(CUBE_GREY);
+  const ap = v => ms.forEach((m, i) => {
+    m[k] = v === 'old' ? old[i] : v;
+    if (tint && k === 'map') { if (v === 'old') m.color.copy(oc[i]); else if (m.color.equals(grey)) m.color.set(0xffffff); }
+    m.needsUpdate = true;
+  });
+  return { do: () => ap(t), undo: () => ap('old') };
+}
+function setSlot(k, t, tint) {
+  ensureUnique(selMeshes()); mats = selMats();
+  exec(slotCmd(k, t, tint));
+}
+const tin = Object.assign(document.createElement('input'), { type: 'file', accept: 'image/*,.tga,.dds,.ktx2,.exr,.hdr,.tif,.tiff,.heic,.heif,.avif,.svg,.ico,.bmp,.gif,.webp', hidden: true }); document.body.append(tin);
+let tslot = null;
+tin.onchange = async () => { // über denselben Import wie „Textur hochladen“ (Magic Bytes, alle Formate/Größen); der Slot ist hier ausdrücklich gewählt, daher keine Himmel-Erkennung
+  const f = tin.files[0]; if (!f) return buildSlots();
+  await handleTextureFiles([f], { slot: tslot, noSky: true, explicit: true });
+  buildSlots();
+};
+function buildSlots() {
+  const box = $('tslots'), m = mats[0], lib = allTex(); box.replaceChildren();
+  $('tinfo').textContent = m ? `Slots von „${m.name || 'Material'}“${mats.length > 1 ? ' – Änderungen gelten für alle ' + mats.length + ' gewählten' : ''}` : 'Kein Material.';
+  if (!m) return;
+  SLOTS.forEach(([k, l]) => {
+    const t = m[k], d = document.createElement('div'), c = document.createElement('canvas'), r = document.createElement('div'), s = document.createElement('select');
+    d.className = 'tslot'; c.className = 'th'; c.width = c.height = 40;
+    if (imgOk(t)) try { c.getContext('2d').drawImage(t.image, 0, 0, 40, 40); } catch {}
+    r.textContent = l + (t ? ' · ' + texSize(t) : '');
+    s.add(new Option('– keine –', '')); lib.forEach((x, i) => s.add(new Option((x.name || 'Textur ' + (i + 1)) + ' (' + texSize(x) + ')', i))); s.add(new Option('Datei laden …', 'f'));
+    s.value = t ? String(lib.indexOf(t)) : '';
+    s.onchange = () => { if (s.value === 'f') { tslot = k; tin.value = ''; tin.click(); } else setSlot(k, s.value === '' ? null : lib[+s.value]); };
+    r.append(s); d.append(c, r); box.append(d);
+  });
+}
+
+// -- UV-Ansicht: UV-Netz der gewählten Mesh über der gewählten Textur (max. 40 000 Dreiecke, sonst Stichprobe) --
+$('uvSl').append(...SLOTS.map(([k, l]) => new Option(l, k))); $('uvSl').onchange = () => drawUV();
+function drawUV() {
+  const cv = $('uvc'), x = cv.getContext('2d'), W = cv.width, m = selMeshes()[0], bg = mats[0] && mats[0][$('uvSl').value], uv = m && m.geometry.attributes.uv;
+  x.fillStyle = '#7a7f8a'; x.fillRect(0, 0, W, W);
+  if (imgOk(bg)) try { x.drawImage(bg.image, 0, 0, W, W); } catch {}
+  x.strokeStyle = '#e5484d'; x.lineWidth = 2; x.strokeRect(1, 1, W - 2, W - 2);
+  $('uvInfo').textContent = !m ? 'Keine Mesh vorhanden.' : !uv ? 'Diese Mesh hat keine UV-Koordinaten.' : '';
+  if (!uv) return;
+  const ix = m.geometry.index, tri = Math.floor((ix ? ix.count : uv.count) / 3), st = Math.max(1, Math.ceil(tri / 40000));
+  let out = 0; x.strokeStyle = '#19e68c'; x.lineWidth = 1; x.beginPath();
+  for (let t = 0; t < tri; t += st) {
+    const i = t * 3; let o = false, v0 = ix ? ix.getX(i) : i;
+    for (let k = 0; k < 3; k++) { const v = ix ? ix.getX(i + k) : i + k, a = uv.getX(v), b = uv.getY(v); if (a < 0 || a > 1 || b < 0 || b > 1) o = true; k ? x.lineTo(a * W, b * W) : x.moveTo(a * W, b * W); }
+    x.lineTo(uv.getX(v0) * W, uv.getY(v0) * W); if (o) out++;
+  }
+  x.stroke();
+  $('uvInfo').textContent = `${tri.toLocaleString('de-DE')} Dreiecke${st > 1 ? ' (Stichprobe)' : ''} · ${out} außerhalb 0–1 (roter Rahmen)` + (bg && bg.repeat ? ` · Textur: repeat ${bg.repeat.x}×${bg.repeat.y}, offset ${bg.offset.x}/${bg.offset.y}` : '');
+}
+
+// -- Material-Presets (localStorage mit Fallback auf Speicher; Parameter wie im Material-Editor, ohne Texturen) --
+const prs = (() => { let mem = {}; try { mem = JSON.parse(localStorage.getItem('pp-presets') || '{}'); } catch {} return { all: () => mem, save() { try { localStorage.setItem('pp-presets', JSON.stringify(mem)); } catch {} } }; })();
+const presetOf = m => { const o = {}; P.forEach(p => o[p.k] = getV(m, p)); o.side = m.side; o.transparent = m.transparent; return o; };
+const fillPresets = () => $('prSel').replaceChildren(...Object.keys(prs.all()).map(n => new Option(n, n)));
+$('prSave').onclick = () => { const m = mats[0]; if (!m) return; const n = $('prN').value.trim() || m.name || 'Preset'; prs.all()[n] = presetOf(m); prs.save(); fillPresets(); $('prSel').value = n; statusEl.textContent = 'Preset „' + n + '“ gespeichert.'; };
+$('prApply').onclick = () => {
+  const pr = prs.all()[$('prSel').value]; if (!pr) return;
+  ensureUnique(selMeshes()); mats = selMats();
+  const ms = mats, old = ms.map(presetOf);
+  const ap = list => ms.forEach((m, i) => { const v = list[i]; P.forEach(p => { if (v[p.k] !== undefined) setV(m, p, v[p.k]); }); m.side = v.side; m.transparent = v.transparent; m.needsUpdate = true; });
+  exec({ do: () => ap(ms.map(() => pr)), undo: () => ap(old) });
+};
+$('prDel').onclick = () => { delete prs.all()[$('prSel').value]; prs.save(); fillPresets(); };
+
+// -- Vergleich: geteiltes Bild (links Original-Material, rechts aktueller Stand) per Scissor-Rendering --
+const cmp = { on: false, pos: 0.5 }, cmpLine = Object.assign(document.createElement('div'), { id: 'cmpLine' }); view.append(cmpLine);
+const cmpSync = () => { cmpLine.style.display = cmp.on ? 'block' : 'none'; cmpLine.style.left = cmp.pos * 100 + '%'; };
+$('cmpOn').onchange = e => { cmp.on = e.target.checked; cmpSync(); };
+$('cmpPos').oninput = e => { cmp.pos = parseFloat(e.target.value); cmpSync(); };
+function cmpRender() {
+  if (!cmp.on) return renderer.render(scene, camera);
+  const sz = renderer.getSize(new THREE.Vector2()), x = Math.round(sz.x * cmp.pos), sw = [];
+  renderer.setScissorTest(true);
+  renderer.setScissor(x, 0, sz.x - x, sz.y); renderer.render(scene, camera);
+  meshesOf(world).forEach(m => { const o = origMat.get(m); if (!o) return; const cur = m.material; (Array.isArray(o) ? o : [o]).forEach((q, i) => q.clippingPlanes = matsOf(m)[i] ? matsOf(m)[i].clippingPlanes : null); sw.push([m, cur]); m.material = o; });
+  renderer.setScissor(0, 0, x, sz.y); renderer.render(scene, camera);
+  sw.forEach(([m, c]) => m.material = c); renderer.setScissorTest(false);
+}
+$('cmpRestore').onclick = () => {
+  const ms = selMeshes().filter(m => origMat.has(m)); if (!ms.length) return;
+  const cur = ms.map(m => m.material), nw = ms.map(m => { const o = origMat.get(m); return Array.isArray(o) ? o.map(q => q.clone()) : o.clone(); });
+  exec({ do: () => ms.forEach((m, i) => m.material = nw[i]), undo: () => ms.forEach((m, i) => m.material = cur[i]) });
+};
+
+// -- Modellprüfung: Texturen, Materialwerte, Geometrie (in Schritten, damit der iPad responsiv bleibt) --
+$('chkRun').onclick = async () => {
+  const out = $('chkOut'), res = [], add = (sev, msg, obj) => res.push({ sev, msg, obj }), ms = meshesOf(world);
+  if (!ms.length) { out.textContent = 'Szene ist leer.'; return; }
+  const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), V3 = new THREE.Vector3();
+  for (let n = 0; n < ms.length; n++) {
+    out.textContent = `Prüfe ${n + 1}/${ms.length} …`; await wait();
+    const m = ms[n], g = m.geometry, pos = g.attributes.position, nm = label(m), ix = g.index;
+    if (!pos || !pos.count) { add('error', nm + ': Geometrie ohne Positionsdaten', m); continue; }
+    if (pos.isBufferAttribute) { const a = pos.array; for (let i = 0; i < a.length; i++) if (!Number.isFinite(a[i])) { add('error', nm + ': ungültige Positionswerte (NaN/Infinity)', m); break; } }
+    if (!g.attributes.normal) add('warn', nm + ': keine Normalen', m);
+    const tri = Math.floor((ix ? ix.count : pos.count) / 3), st = Math.max(1, Math.ceil(tri / 200000)); let deg = 0;
+    if (tri > 500000) add('warn', `${nm}: sehr viele Dreiecke (${tri.toLocaleString('de-DE')})`, m);
+    for (let t = 0; t < tri; t += st) { const i = t * 3; A.fromBufferAttribute(pos, ix ? ix.getX(i) : i); B.fromBufferAttribute(pos, ix ? ix.getX(i + 1) : i + 1); C.fromBufferAttribute(pos, ix ? ix.getX(i + 2) : i + 2); if (B.sub(A).cross(C.sub(A)).lengthSq() < 1e-20) deg++; }
+    if (deg) add('warn', `${nm}: ${deg} degenerierte Dreiecke${st > 1 ? ' (Stichprobe)' : ''}`, m);
+    m.updateWorldMatrix(true, false); m.getWorldScale(V3);
+    if (V3.x === 0 || V3.y === 0 || V3.z === 0) add('warn', nm + ': Skalierung 0 auf einer Achse', m); else if (V3.x * V3.y * V3.z < 0) add('info', nm + ': gespiegelt (negative Skalierung)', m);
+    if (Array.isArray(m.material) && g.groups.some(q => (q.materialIndex ?? 0) >= m.material.length)) add('error', nm + ': Material-Gruppe verweist auf fehlendes Material', m);
+    matsOf(m).forEach(mt => {
+      const mn = nm + ' / ' + (mt && mt.name || 'Material');
+      if (!mt) { add('error', nm + ': Material fehlt', m); return; }
+      SLOTS.forEach(([k, l]) => { const t = mt[k]; if (!t) return;
+        if (!imgOk(t)) add('error', `${mn}: ${l}-Textur fehlt oder ist leer`, m);
+        else { if (!g.attributes.uv) add('warn', `${mn}: ${l}-Textur, aber Mesh ohne UV`, m); if (Math.max(imgW(t), imgH(t)) > 4096) add('warn', `${mn}: ${l}-Textur größer als 4096 (Export skaliert)`, m); } });
+      ['roughness', 'metalness', 'opacity'].forEach(k => { const v = mt[k]; if (!Number.isFinite(v) || v < 0 || v > 1) add('warn', `${mn}: ${k} = ${v} außerhalb 0–1`, m); });
+      if (mt.color && !Number.isFinite(mt.color.r + mt.color.g + mt.color.b)) add('error', mn + ': ungültige Farbe', m);
+      if (mt.alphaMap && !mt.transparent && !mt.alphaTest) add('warn', mn + ': Alpha-Map ohne Transparenz', m);
+      if (mt.transparent && mt.opacity >= 1 && !mt.alphaMap) add('info', mn + ': transparent aktiv, aber Opacity 1', m);
+    });
+  }
+  const rank = { error: 0, warn: 1, info: 2 }, cnt = s => res.filter(r => r.sev === s).length; res.sort((a, b) => rank[a.sev] - rank[b.sev]);
+  out.replaceChildren();
+  const sum = document.createElement('p'); sum.className = 'hint'; sum.textContent = res.length ? `${cnt('error')} Fehler · ${cnt('warn')} Warnungen · ${cnt('info')} Hinweise (Antippen wählt die Mesh)` : 'Keine Probleme gefunden.'; out.append(sum);
+  res.slice(0, 200).forEach(r => { const d = document.createElement('div'); d.className = 'chk sev-' + r.sev; d.textContent = '● ' + r.msg; d.onclick = () => { reveal(r.obj); select([r.obj]); }; out.append(d); });
+};
+onSel = () => { buildSlots(); drawUV(); rsBuild(); cubeUiSync(); skyUiSync(); };
+fillPresets(); cmpSync();
+
+// ===== Texturauflösung reduzieren: immer vom Original, Originale bleiben unverändert =====
+// Eine skalierte Textur ist ein neues THREE.Texture mit eigenem Canvas. srcOf verbindet sie mit dem Original,
+// damit jede neue Skalierung wieder vom Original ausgeht (kein mehrfaches Verkleinern).
+const RS_LVL = [4096, 2048, 1024, 512, 256];
+const RS_CH = { map: 'Base Color', normalMap: 'Normal', roughnessMap: 'Roughness', metalnessMap: 'Metalness', aoMap: 'AO', emissiveMap: 'Emissive', alphaMap: 'Alpha', bumpMap: 'Bump', displacementMap: 'Displacement', clearcoatMap: 'Clearcoat', clearcoatNormalMap: 'Clearcoat Normal', clearcoatRoughnessMap: 'Clearcoat Roughness', transmissionMap: 'Transmission', thicknessMap: 'Thickness', sheenColorMap: 'Sheen Color', sheenRoughnessMap: 'Sheen Roughness', specularIntensityMap: 'Specular Intensity', specularColorMap: 'Specular Color', anisotropyMap: 'Anisotropy', lightMap: 'Light' };
+const PV = 136; // Kantenlänge der Vorschau-Canvases in px
+const srcOf = new WeakMap(); // skalierte Textur → Original
+const baseOf = t => srcOf.get(t) || t;
+const isDrawable = i => i instanceof HTMLImageElement || (typeof ImageBitmap !== 'undefined' && i instanceof ImageBitmap) || i instanceof HTMLCanvasElement;
+const rsOk = t => !!t && t.isTexture && !t.isCubeTexture && imgOk(t) && isDrawable(t.image);
+const dimsOf = t => [imgW(t), imgH(t)];
+const tgtDims = (w, h, L) => { const s = Math.min(1, L / Math.max(w, h)); return [Math.max(1, Math.round(w * s)), Math.max(1, Math.round(h * s))]; }; // Seitenverhältnis bleibt, nie vergrößern
+const canReduce = (b, L) => Math.max(...dimsOf(b)) > L;
+const targetOf = (b, L) => canReduce(b, L) ? tgtDims(...dimsOf(b), L) : dimsOf(b);
+const memOf = (w, h) => w * h * 4 * 4 / 3; // RGBA8, unkomprimiert, inkl. Mipmaps (Schätzung)
+const fmtMB = b => (b / 1048576).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' MB';
+const chanOf = t => [...new Set(selMats().flatMap(m => Object.keys(m).filter(k => m[k] === t && RS_CH[k]).map(k => RS_CH[k])))].join(' + ');
+let rsList = [], rsCur = 'all', rsLvlSet = false, rsC = { key: '', tgt: null }; // rsC: Cache der Vorschau-Zielfläche
+
+// Schrittweises Halbieren aus dem Quellbild ist sauberer als ein einziger großer Sprung.
+function resample(src, sw, sh, tw, th) {
+  const draw = (s, nw, nh) => { const c = document.createElement('canvas'); c.width = nw; c.height = nh; const x = c.getContext('2d'); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(s, 0, 0, nw, nh); return c; };
+  let cur = src, cw = sw, ch = sh;
+  while (cw > tw * 2 || ch > th * 2) { const nw = Math.max(tw, Math.ceil(cw / 2)), nh = Math.max(th, Math.ceil(ch / 2)); cur = draw(cur, nw, nh); cw = nw; ch = nh; }
+  return draw(cur, tw, th);
+}
+function makeScaled(b, L) { // erzeugt IMMER aus dem Original b; Original wird nicht verändert
+  const [w, h] = dimsOf(b), [tw, th] = tgtDims(w, h, L);
+  const t = new THREE.Texture(resample(b.image, w, h, tw, th));
+  t.name = `${b.name || 'Textur'} · ${tw}×${th}`;
+  ['flipY', 'wrapS', 'wrapT', 'minFilter', 'magFilter', 'generateMipmaps', 'anisotropy', 'colorSpace', 'channel', 'mapping', 'rotation'].forEach(k => t[k] = b[k]);
+  t.repeat.copy(b.repeat); t.offset.copy(b.offset); t.center.copy(b.center); // UV-Transformation bleibt identisch
+  t.needsUpdate = true; srcOf.set(t, b);
+  return t;
+}
+function freeUnused(list) { // GPU-Speicher nur freigeben, wenn keine Szenen-Textur mehr darauf zeigt (Three.js lädt bei Bedarf neu hoch, z. B. nach Undo)
+  const used = new Set(allTex());
+  list.forEach(t => { if (t && !used.has(t)) t.dispose(); });
+}
+function zipMulti(files) { // mehrere Dateien unkomprimiert (PNG ist bereits komprimiert); gleiche Struktur wie zipStore
+  const LE = true, enc = new TextEncoder(), parts = [], cd = []; let off = 0;
+  files.forEach(f => {
+    const nm = enc.encode(f.name), u8 = f.data, crc = crc32(u8), sz = u8.length;
+    const lh = new DataView(new ArrayBuffer(30));
+    lh.setUint32(0, 0x04034b50, LE); lh.setUint16(4, 20, LE); lh.setUint16(6, 0x0800, LE); lh.setUint16(12, 0x21, LE);
+    lh.setUint32(14, crc, LE); lh.setUint32(18, sz, LE); lh.setUint32(22, sz, LE); lh.setUint16(26, nm.length, LE);
+    parts.push(lh, nm, u8);
+    const c = new DataView(new ArrayBuffer(46));
+    c.setUint32(0, 0x02014b50, LE); c.setUint16(4, 20, LE); c.setUint16(6, 20, LE); c.setUint16(8, 0x0800, LE); c.setUint16(14, 0x21, LE);
+    c.setUint32(16, crc, LE); c.setUint32(20, sz, LE); c.setUint32(24, sz, LE); c.setUint16(28, nm.length, LE); c.setUint32(42, off, LE);
+    cd.push(c, nm);
+    off += 30 + nm.length + sz;
+  });
+  const cdSize = cd.reduce((a, x) => a + x.byteLength, 0), eo = new DataView(new ArrayBuffer(22));
+  eo.setUint32(0, 0x06054b50, LE); eo.setUint16(8, files.length, LE); eo.setUint16(10, files.length, LE); eo.setUint32(12, cdSize, LE); eo.setUint32(16, off, LE);
+  return new Blob([...parts, ...cd, eo]);
+}
+
+// -- Bedienfeld --
+const rsScope = () => rsCur === 'all' ? rsList : [rsCur];
+function rsDefaultLvl(list) { const mx = Math.max(0, ...list.map(t => Math.max(...dimsOf(baseOf(t))))); return RS_LVL.find(L => L < mx) ?? RS_LVL[RS_LVL.length - 1]; }
+function rsBuild() {
+  rsList = [...new Set(selMats().flatMap(texOf))].filter(rsOk);
+  if (rsCur !== 'all' && !rsList.includes(rsCur)) rsCur = 'all';
+  $('rsTex').replaceChildren(new Option(`Alle Texturen der Auswahl (${rsList.length})`, 'all'), ...rsList.map((t, i) => new Option(`${t.name || 'Textur ' + (i + 1)} · ${chanOf(t) || '–'} · ${imgW(t)}×${imgH(t)}`, i)));
+  $('rsTex').value = rsCur === 'all' ? 'all' : String(rsList.indexOf(rsCur));
+  if (!rsLvlSet) $('rsLvl').value = String(rsDefaultLvl(rsScope()));
+  $('rsApply').disabled = $('rsExport').disabled = !rsList.length;
+  rsUpdate();
+}
+function rsUpdate() {
+  const L = +$('rsLvl').value, scope = rsScope(), one = rsCur === 'all' ? null : rsCur;
+  $('rsPrev').style.display = one ? '' : 'none';
+  if (!scope.length) { $('rsOrig').textContent = 'Keine skalierbaren Texturen gefunden (Bild fehlt, Cube-Map oder komprimierte Textur).'; $('rsStat').textContent = ''; return; }
+  let before = 0, after = 0, n = 0;
+  scope.forEach(t => { const b = baseOf(t); before += memOf(...dimsOf(t)); after += memOf(...targetOf(b, L)); if (canReduce(b, L)) n++; });
+  if (one) {
+    const b = baseOf(one);
+    $('rsOrig').textContent = `Original erkannt: ${imgW(b)} × ${imgH(b)} px` + (one !== b ? ` · aktuell ${imgW(one)} × ${imgH(one)} px` : '') + (canReduce(b, L) ? '' : ' · Ziel liegt nicht unter dem Original, es wird nicht vergrößert');
+    rsPreview(one, L);
+  } else $('rsOrig').textContent = `${scope.length} Texturen · ${n} werden auf ${L} px verkleinert, ${scope.length - n} bleiben unverändert.`;
+  const d = before - after;
+  $('rsStat').textContent = `Speicher (Schätzung): ${fmtMB(before)} → ${fmtMB(after)} · ` + (d >= 0 ? `Ersparnis ${fmtMB(d)}` : `Mehrbedarf ${fmtMB(-d)}`) + (before && d > 0 ? ` (${Math.round(d / before * 100)} %)` : '');
+}
+function pvFit(cv, src, sw, sh) { // ganzes Bild, eingepasst
+  cv.width = cv.height = PV; const x = cv.getContext('2d'), s = Math.min(PV / sw, PV / sh), dw = sw * s, dh = sh * s;
+  x.clearRect(0, 0, PV, PV); x.imageSmoothingQuality = 'high'; x.drawImage(src, (PV - dw) / 2, (PV - dh) / 2, dw, dh);
+}
+function pvRect(cv, src, sx, sy, sw, sh) { // Ausschnitt, 1:1 bezogen auf die Zielauflösung
+  cv.width = cv.height = PV; const x = cv.getContext('2d');
+  x.clearRect(0, 0, PV, PV); x.imageSmoothingQuality = 'high'; x.drawImage(src, sx, sy, sw, sh, 0, 0, PV, PV);
+}
+function rsPreview(t, L) {
+  const b = baseOf(t), [w, h] = dimsOf(b), [tw, th] = targetOf(b, L), red = canReduce(b, L), ck = b.uuid + '|' + (red ? L : 'orig');
+  if (rsC.key !== ck) rsC = { key: ck, tgt: red ? resample(b.image, w, h, tw, th) : b.image };
+  const tgt = rsC.tgt, cs = Math.min(PV, tw, th), sx = (tw - cs) / 2, sy = (th - cs) / 2, fx = w / tw, fy = h / th;
+  pvFit($('rsA'), b.image, w, h); pvFit($('rsB'), tgt, tw, th);
+  pvRect($('rsDA'), b.image, sx * fx, sy * fy, cs * fx, cs * fy); pvRect($('rsDB'), tgt, sx, sy, cs, cs);
+}
+
+// -- Anwenden: ersetzt Textur-Referenzen in den Materialien der Auswahl (Undo-fähig) --
+function rsApply() {
+  const L = +$('rsLvl').value, scope = rsScope();
+  const isDone = t => { const b = baseOf(t); if (!canReduce(b, L)) return t === b; const [tw, th] = targetOf(b, L); return t !== b && imgW(t) === tw && imgH(t) === th; };
+  const todo = scope.filter(t => !isDone(t));
+  if (!todo.length) { statusEl.textContent = 'Keine Änderung nötig: Texturen sind bereits auf dieser Auflösung bzw. im Original.'; return; }
+  ensureUnique(selMeshes()); mats = selMats(); // geteilte Materialien trennen, wie bei den übrigen Texturfunktionen
+  const made = new Map(), want = new Map(); // Original → Ziel (eine skalierte Kopie je Original)
+  todo.forEach(t => { const b = baseOf(t); if (!made.has(b)) made.set(b, canReduce(b, L) ? makeScaled(b, L) : b); want.set(t, made.get(b)); });
+  const pairs = [];
+  mats.forEach(m => Object.keys(m).forEach(k => { const v = m[k]; if (v && v.isTexture && want.has(v)) pairs.push({ m, k, from: v, to: want.get(v) }); }));
+  if (!pairs.length) return;
+  const froms = [...new Set(pairs.map(p => p.from))], tos = [...new Set(pairs.map(p => p.to))];
+  const put = key => pairs.forEach(p => { p.m[p.k] = p[key]; p.m.needsUpdate = true; });
+  exec({ do: () => { put('to'); freeUnused(froms); }, undo: () => { put('from'); freeUnused(tos); } });
+  statusEl.textContent = `${todo.length} Textur(en) auf ${L} px gesetzt · Originale bleiben erhalten (Strg+Z zum Zurücknehmen)`;
+}
+
+// -- Export: skalierte Texturen als PNG in einer ZIP-Datei; es werden nur neue Dateien geschrieben --
+async function rsExport() {
+  const L = +$('rsLvl').value, bases = [...new Set(rsScope().map(baseOf))].filter(b => canReduce(b, L));
+  if (!bases.length) return say('Keine Textur wird bei dieser Auflösung verkleinert.');
+  $('rsExport').disabled = true;
+  try {
+    const files = [], used = new Set();
+    for (let i = 0; i < bases.length; i++) {
+      const b = bases[i], [w, h] = dimsOf(b), [tw, th] = targetOf(b, L);
+      say(`Skaliere und kodiere ${i + 1}/${bases.length} …`); await tick();
+      const cv = resample(b.image, w, h, tw, th);
+      const blob = await new Promise((res, rej) => cv.toBlob(x => x ? res(x) : rej(Object.assign(new Error('PNG-Kodierung fehlgeschlagen'), { code: 'encode' })), 'image/png'));
+      const base = (b.name || 'textur-' + (i + 1)).replace(/[^\w.-]+/g, '_').slice(0, 60);
+      let nm = `${base}_${tw}x${th}.png`, k = 2;
+      while (used.has(nm)) nm = `${base}_${tw}x${th}_${k++}.png`;
+      used.add(nm);
+      files.push({ name: nm, data: new Uint8Array(await blob.arrayBuffer()) });
+    }
+    say('Packe ZIP …'); await tick();
+    const fname = `texturen_${L}px.zip`, zip = zipMulti(files), dl = await getDl();
+    if (dl) { await dl.save({ filename: fname, data: zip }); say(`Fertig: ${files.length} Textur(en) als PNG in ${fname} (${fmtMB(zip.size)})`); }
+    else { anchorDownload(zip, fname); say(`Fertig: ${files.length} Textur(en) als PNG (${fmtMB(zip.size)}), Link unten`); }
+  } catch (e) { console.error(e); say(DL_ERR[e?.code] || 'Export-Fehler: ' + (e?.message || e)); }
+  $('rsExport').disabled = false;
+}
+
+// -- Ereignisse --
+$('rsTex').onchange = () => { const v = $('rsTex').value; rsCur = v === 'all' ? 'all' : rsList[+v]; rsLvlSet = false; $('rsLvl').value = String(rsDefaultLvl(rsScope())); rsUpdate(); };
+$('rsLvl').onchange = () => { rsLvlSet = true; rsUpdate(); };
+$('rsApply').onclick = rsApply;
+$('rsExport').onclick = rsExport;
+
+// ---- Schnittansicht: lokale Clipping-Ebene, Geometrie bleibt unverändert ----
+const plane = new THREE.Plane(), sec = { on: false }, secHelper = new THREE.PlaneHelper(plane, 1, 0x3b6df0);
+secHelper.visible = false; scene.add(secHelper);
+const secOn = $('secOn'), secAx = $('secAx'), secFlip = $('secFlip'), secOff = $('secOff');
+function secUpdate(reset) {
+  const ax = secAx.selectedIndex, b = new THREE.Box3().setFromObject(world);
+  if (!b.isEmpty()) {
+    secOff.min = b.min.getComponent(ax); secOff.max = b.max.getComponent(ax);
+    if (reset) secOff.value = b.getCenter(new THREE.Vector3()).getComponent(ax);
+    secHelper.size = Math.max(...b.getSize(new THREE.Vector3()).toArray(), 0.01) * 1.2;
+  }
+  const off = +secOff.value, n = new THREE.Vector3().setComponent(ax, secFlip.checked ? 1 : -1);
+  plane.setFromNormalAndCoplanarPoint(n, new THREE.Vector3().setComponent(ax, off));
+  secHelper.visible = sec.on = secOn.checked && !b.isEmpty();
+  $('secOut').textContent = off.toFixed(3);
+  meshesOf(world).flatMap(matsOf).forEach(m => { m.clippingPlanes = sec.on ? [plane] : null; });
+}
+renderer.localClippingEnabled = true;
+secOn.onchange = () => secUpdate(secOn.checked); secAx.onchange = () => secUpdate(true);
+secFlip.onchange = () => secUpdate(); secOff.oninput = () => secUpdate();
+
+// ---- Kamera ----
+function frame(obj) {
+  const b = new THREE.Box3().setFromObject(obj);
+  if (b.isEmpty()) return;
+  const size = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3());
+  const d = Math.max(size.x, size.y, size.z, 1e-3) / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))) * 1.7;
+  camera.near = d / 100; camera.far = d * 100; camera.updateProjectionMatrix();
+  camera.position.set(c.x + d * 0.5, c.y + d * 0.35, c.z + d);
+  controls.target.copy(c); controls.update();
+}
+
+// ---- Modelle hinzufügen (ersetzt nie vorhandene) ----
+function addModel(obj, name) {
+  const root = new THREE.Group(); root.name = name; root.userData.model = true; root.add(obj);
+  collect(root);
+  if (world.children.length) { // neben vorhandene Modelle stellen
+    const b = new THREE.Box3().setFromObject(world), n = new THREE.Box3().setFromObject(root);
+    root.position.x = b.max.x - n.min.x + 0.15 * Math.max(...n.getSize(new THREE.Vector3()).toArray(), 0.01);
+  }
+  expanded.add(root.uuid);
+  exec(mk(root, world, true)); select([root]);
+  frame(world);
+}
+// ===== Würfel, Textur-Import (alle Formate/Größen) und Himmel =====
+// Baut auf addModel, setSlot/slotCmd, exec (Undo/Redo), srcOf/makeScaled/freeUnused und statusEl/appLog auf.
+const note = (m, lvl = 'info') => { statusEl.textContent = m; window.appLog?.(lvl, m); }; // Meldung: Statuszeile + Protokoll
+const prog = m => { statusEl.textContent = m; };                                            // nur Fortschritt
+const userErr = m => Object.assign(new Error(m), { user: true });                           // erwartbarer Fehler (Datei/Format)
+const coarse = matchMedia('(pointer:coarse)').matches;
+const FMT_EXT = /\.(png|jpe?g|webp|avif|gif|bmp|svg|ico|tga|dds|ktx2|exr|hdr|tiff?|heic|heif)$/i;
+const isTexFile = f => FMT_EXT.test(f.name) || /^image\//.test(f.type);
+const slotLabel = k => (SLOTS.find(s => s[0] === k) || [k, k])[1];
+const CUBE_GREY = 0xb4b4b4;
+const BASIS_PATH = 'https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/libs/basis/';
+const MIME = { png: 'image/png', jpg: 'image/jpeg', gif: 'image/gif', bmp: 'image/bmp', webp: 'image/webp', avif: 'image/avif', ico: 'image/x-icon', svg: 'image/svg+xml', heic: 'image/heic' };
+const FACE_ORDER = ['px', 'nx', 'py', 'ny', 'pz', 'nz'];
+const SRGB_LUT = Float32Array.from({ length: 256 }, (_, i) => { const c = i / 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); });
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const toCanvas = (s, w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(s, 0, 0, w, h); return c; };
+
+// Limit: GPU-Maximum je Kante plus Pixelbudget (Speicher). Handy/Touch: 4096², Desktop: 8192².
+const limits = () => ({ max: renderer.capabilities.maxTextureSize, px: coarse ? 4096 * 4096 : 8192 * 8192 });
+function fitDims(w, h, lim = limits()) { // nie vergrößern, Seitenverhältnis bleibt
+  const s = Math.min(1, lim.max / Math.max(w, h), Math.sqrt(lim.px / (w * h)));
+  return s < 1 ? [Math.max(1, Math.floor(w * s)), Math.max(1, Math.floor(h * s))] : [w, h];
+}
+
+// ---- Würfel ----
+function newCube() {
+  const g = new THREE.BoxGeometry(1, 1, 1), uv = g.attributes.uv;
+  // BoxGeometry ist für flipY = true gebaut (v = 1 oben). Slot-Texturen und glTF nutzen flipY = false: v spiegeln, dann steht das Bild
+  // auf allen 6 Seiten aufrecht und unverspiegelt, und GLB-Export/Re-Import (ebenfalls flipY = false) bleibt identisch.
+  for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - uv.getY(i));
+  const m = new THREE.MeshPhysicalMaterial({ color: CUBE_GREY, roughness: 0.6, metalness: 0 }); m.name = 'Würfel-Material';
+  const mesh = new THREE.Mesh(g, m); mesh.name = 'Würfel'; mesh.userData.cube = true;
+  addModel(mesh, 'Würfel');
+  note('Neuer Würfel erzeugt. Im rechten Panel „Textur hochladen“ antippen.');
+}
+
+// ---- Format-Erkennung über Magic Bytes (nicht über die Endung) ----
+const plausibleTga = b => [0, 1].includes(b[1]) && [1, 2, 3, 9, 10, 11].includes(b[2]) && [8, 15, 16, 24, 32].includes(b[16]);
+async function sniff(file) {
+  const b = new Uint8Array(await file.slice(0, 64).arrayBuffer()), at = (o, s) => [...s].every((c, i) => b[o + i] === c.charCodeAt(0)), hex = (...a) => a.every((v, i) => b[i] === v);
+  if (hex(0x89, 0x50, 0x4e, 0x47)) return 'png';
+  if (hex(0xff, 0xd8, 0xff)) return 'jpg';
+  if (at(0, 'GIF8')) return 'gif';
+  if (at(0, 'BM')) return 'bmp';
+  if (at(0, 'RIFF') && at(8, 'WEBP')) return 'webp';
+  if (at(4, 'ftyp')) return /avif|avis/.test(String.fromCharCode(...b.slice(8, 64))) ? 'avif' : 'heic';
+  if (at(0, 'DDS ')) return 'dds';
+  if (hex(0xab, 0x4b, 0x54, 0x58, 0x20, 0x32, 0x30, 0xbb)) return 'ktx2';
+  if (hex(0x76, 0x2f, 0x31, 0x01)) return 'exr';
+  if (at(0, '#?RADIANCE') || at(0, '#?RGBE')) return 'hdr';
+  if ((at(0, 'II') && b[2] === 42 && b[3] === 0) || (at(0, 'MM') && b[2] === 0 && b[3] === 42)) return 'tiff';
+  if (/\.tga$/i.test(file.name) && plausibleTga(b)) return 'tga'; // TGA hat keine Magic Bytes: Endung + plausibler Header
+  if (hex(0, 0, 1, 0)) return 'ico';
+  if (/<svg[\s>]/i.test(new TextDecoder().decode(await file.slice(0, 4096).arrayBuffer()))) return 'svg';
+  return null;
+}
+
+// ---- Dekodieren ----
+const readUrl = blob => new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = () => rej(fr.error || new Error('Lesefehler')); fr.readAsDataURL(blob); });
+const loadImg = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('Bild nicht dekodierbar')); i.src = src; });
+async function readBrowserImage(file, fmt) { // data:-URL (CSP-sicher), Fallback createImageBitmap; riesige Dateien (>48 MB) zuerst über createImageBitmap
+  if (!file.size) throw userErr(`„${file.name}“ ist leer.`);
+  const blob = new Blob([file], { type: MIME[fmt] }); let img = null, bmp = null;
+  const viaImg = async () => { try { const i = await loadImg(await readUrl(blob)); try { await i.decode(); } catch {} if (i.naturalWidth || fmt === 'svg') img = i; } catch {} };
+  const viaBmp = async () => { try { bmp = await createImageBitmap(blob); } catch {} };
+  if (file.size > 48 * 1048576) { await viaBmp(); if (!bmp) await viaImg(); } else { await viaImg(); if (!img) await viaBmp(); }
+  if (!img && !bmp) throw userErr(fmt === 'heic' ? 'HEIC/HEIF kann dieser Browser nicht dekodieren. Bitte als JPG oder PNG speichern.' : `„${file.name}“ lässt sich nicht als ${fmt.toUpperCase()} lesen (beschädigt oder vom Browser nicht unterstützt).`);
+  let src = img || bmp, w = src.naturalWidth || src.width, h = src.naturalHeight || src.height;
+  if (fmt === 'svg') { // Vektor: in Dateigröße, kleine Dateien auf ca. 1024 px rasterisieren
+    if (!img) throw userErr('SVG konnte nicht gelesen werden.');
+    if (!w || !h) w = h = 1024;
+    const s = Math.max(0.01, Math.min(Math.max(1, 1024 / Math.max(w, h)), limits().max / Math.max(w, h)));
+    src = toCanvas(img, Math.max(1, Math.round(w * s)), Math.max(1, Math.round(h * s))); w = src.width; h = src.height;
+  } else if (fmt === 'gif') src = toCanvas(src, w, h); // erstes Bild einfrieren
+  if (!w || !h) throw userErr(`„${file.name}“ hat keine gültige Bildgröße.`);
+  return { kind: 'ldr', src, w, h };
+}
+const addonCache = {};
+async function addon(names, label) { // Three.js-Addons nur aus dem erlaubten CDN (Importmap), erst bei Bedarf geladen
+  if (addonCache[names[0]]) return addonCache[names[0]];
+  let err; for (const n of names) { try { return addonCache[names[0]] = await import(`three/addons/loaders/${n}`); } catch (e) { err = e; } }
+  throw userErr(`${label}-Decoder ließ sich nicht laden (Netzwerk/CDN?): ${err?.message || err}`);
+}
+const loadScript = src => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('Skript nicht ladbar')); document.head.append(s); });
+function toHalf4(r) { // Float-/Half-Daten mit 1–4 Kanälen → RGBA HalfFloat
+  const n = r.width * r.height, ch = Math.max(1, Math.round(r.data.length / n)), src = r.data, isH = src instanceof Uint16Array, DU = THREE.DataUtils;
+  if (isH && ch === 4) return src;
+  const out = new Uint16Array(n * 4), one = DU.toHalfFloat(1);
+  for (let i = 0; i < n; i++) for (let c = 0; c < 4; c++) out[i * 4 + c] = c < ch ? (isH ? src[i * ch + c] : DU.toHalfFloat(src[i * ch + c])) : (c === 3 ? one : out[i * 4]);
+  return out;
+}
+function rgbaCanvas(data, w, h, flipRows) { // 8-Bit-RGBA(/RGB)-Pixel → Canvas (Zeile 0 = oben)
+  let px = data;
+  if (data.length === w * h * 3) { px = new Uint8ClampedArray(w * h * 4); for (let i = 0; i < w * h; i++) { px[i * 4] = data[i * 3]; px[i * 4 + 1] = data[i * 3 + 1]; px[i * 4 + 2] = data[i * 3 + 2]; px[i * 4 + 3] = 255; } }
+  else if (data.length !== w * h * 4) throw userErr('Unerwartetes Pixelformat.');
+  const id = new ImageData(new Uint8ClampedArray(px), w, h);
+  if (flipRows) { const row = w * 4, tmp = new Uint8ClampedArray(row); for (let y = 0; y < h >> 1; y++) { const a = y * row, b = (h - 1 - y) * row; tmp.set(id.data.subarray(a, a + row)); id.data.copyWithin(a, b, b + row); id.data.set(tmp, b); } }
+  const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').putImageData(id, 0, 0); return c;
+}
+async function decodeFile(file) { // → { kind: 'ldr' | 'hdr' | 'tex', … }
+  const fmt = await sniff(file);
+  if (!fmt) throw userErr(`„${file.name}“: Format nicht erkannt oder Datei beschädigt/leer.`);
+  prog(`Lese ${file.name} (${fmt.toUpperCase()}, ${fmtMB(file.size)}) …`); await wait();
+  const base = { fmt, name: file.name, file };
+  if (MIME[fmt]) return { ...base, ...(await readBrowserImage(file, fmt)) };
+  const buf = await file.arrayBuffer();
+  try {
+    switch (fmt) {
+      case 'exr': case 'hdr': { // linear, HalfFloat; Daten kommen von den Three.js-Loadern in GL-Reihenfolge (Zeile 0 = unten)
+        const m = fmt === 'exr' ? await addon(['EXRLoader.js'], 'EXR') : await addon(['HDRLoader.js', 'RGBELoader.js'], 'HDR');
+        const L = new (m.EXRLoader || m.HDRLoader || m.RGBELoader)(); L.setDataType?.(THREE.HalfFloatType);
+        const r = L.parse(buf); if (!r || !r.width || !r.height || !r.data) throw new Error('keine Bilddaten');
+        return { ...base, kind: 'hdr', w: r.width, h: r.height, data: toHalf4(r) };
+      }
+      case 'tga': {
+        const m = await addon(['TGALoader.js'], 'TGA'), r = new m.TGALoader().parse(buf);
+        return { ...base, kind: 'ldr', src: rgbaCanvas(r.data, r.width, r.height, r.flipY === false), w: r.width, h: r.height };
+      }
+      case 'tiff': {
+        if (!window.UTIF) await loadScript('https://cdn.jsdelivr.net/npm/utif@3.1.0/UTIF.js').catch(() => { throw userErr('TIFF-Decoder ließ sich nicht laden (Netzwerk/CDN?).'); });
+        const U = window.UTIF, ifds = U.decode(buf); if (!ifds.length) throw new Error('keine Bilddaten');
+        U.decodeImage(buf, ifds[0]); const w = ifds[0].width, h = ifds[0].height;
+        return { ...base, kind: 'ldr', src: rgbaCanvas(new Uint8ClampedArray(U.toRGBA8(ifds[0])), w, h, false), w, h };
+      }
+      case 'dds': {
+        const m = await addon(['DDSLoader.js'], 'DDS'), d = new m.DDSLoader().parse(buf, true);
+        if (d.isCubemap) throw userErr('DDS-Cubemaps werden nicht unterstützt.');
+        if (!d.mipmaps || !d.mipmaps.length) throw new Error('keine Bilddaten');
+        if (d.format >= 33776 && d.format <= 33779 && !renderer.extensions.has('WEBGL_compressed_texture_s3tc')) throw userErr('Diese GPU unterstützt S3TC/DXT nicht, daher kann die DDS-Datei nicht angezeigt werden.');
+        const t = new THREE.CompressedTexture(d.mipmaps, d.width, d.height, d.format);
+        t.generateMipmaps = false; t.minFilter = d.mipmaps.length > 1 ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter;
+        return { ...base, kind: 'tex', tex: t, w: d.width, h: d.height };
+      }
+      case 'ktx2': {
+        const m = await addon(['KTX2Loader.js'], 'KTX2'), L = new m.KTX2Loader().setTranscoderPath(BASIS_PATH).detectSupport(renderer);
+        let t; try { t = await (L.parseAsync ? L.parseAsync(buf) : new Promise((res, rej) => L.parse(buf, res, rej))); } finally { L.dispose(); }
+        return { ...base, kind: 'tex', tex: t, w: t.image.width, h: t.image.height };
+      }
+    }
+  } catch (e) { if (e.user) throw e; throw userErr(`„${file.name}“ lässt sich nicht als ${fmt.toUpperCase()} lesen: ${e.message || e}`); }
+  throw userErr(`Format ${fmt.toUpperCase()} wird nicht unterstützt.`);
+}
+
+// ---- Verkleinern (Original bleibt erhalten) ----
+async function fitLdr(src, w, h, lim, forSky) { // asynchron über createImageBitmap, sonst schrittweise per Canvas (resample)
+  const [tw, th] = fitDims(w, h, lim);
+  if (tw === w && th === h) return { img: src, w, h, scaled: false };
+  let out = null;
+  if (!forSky && typeof createImageBitmap === 'function') { try { out = await createImageBitmap(src, { resizeWidth: tw, resizeHeight: th, resizeQuality: 'high' }); } catch {} }
+  if (!out) { await wait(); out = resample(src, w, h, tw, th); }
+  return { img: out, w: tw, h: th, scaled: true };
+}
+function halfDown(src, w, h, tw, th) { // HalfFloat-RGBA verkleinern (bis 2×2 Stichproben je Zielpixel)
+  const DU = THREE.DataUtils, out = new Uint16Array(tw * th * 4), bx = w / tw > 1.5 ? 2 : 1, by = h / th > 1.5 ? 2 : 1, n = bx * by, f = new Float32Array(4);
+  for (let y = 0; y < th; y++) for (let x = 0; x < tw; x++) {
+    f.fill(0);
+    for (let j = 0; j < by; j++) { const sy = Math.min(h - 1, Math.floor((y + (j + 0.5) / by) * h / th)); for (let i = 0; i < bx; i++) { const sx = Math.min(w - 1, Math.floor((x + (i + 0.5) / bx) * w / tw)), o = (sy * w + sx) * 4; for (let c = 0; c < 4; c++) f[c] += DU.fromHalfFloat(src[o + c]); } }
+    const o = (y * tw + x) * 4; for (let c = 0; c < 4; c++) out[o + c] = DU.toHalfFloat(f[c] / n);
+  }
+  return out;
+}
+
+// ---- Textur für ein Material bauen ----
+function texCommon(t, slot, name) {
+  t.name = name; t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.colorSpace = (SLOTS.find(s => s[0] === slot) || [])[2] ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+  t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+}
+async function buildMatTex(dec, slot) { // → { tex, info, hint }
+  const name = dec.name, lim = limits();
+  if (dec.kind === 'ldr') {
+    const fit = await fitLdr(dec.src, dec.w, dec.h, lim, false), t = new THREE.Texture(fit.img);
+    texCommon(t, slot, name); t.needsUpdate = true;
+    if (fit.scaled) { const o = new THREE.Texture(dec.src); texCommon(o, slot, name); o.needsUpdate = false; srcOf.set(t, o); } // Original für „Auflösung reduzieren“, nie auf die GPU geladen
+    return { tex: t, info: `${fit.w}×${fit.h}`, hint: fit.scaled ? ` Hinweis: Original ${dec.w}×${dec.h} wurde auf ${fit.w}×${fit.h} verkleinert (GPU-/Speicherlimit ${lim.max} px); das Original bleibt für „Auflösung reduzieren“ erhalten.` : '' };
+  }
+  if (dec.kind === 'hdr') {
+    let { data, w, h } = dec, hint = ''; const [tw, th] = fitDims(w, h, lim);
+    if (tw < w || th < h) { prog('Verkleinere HDR-Textur …'); await wait(); data = halfDown(data, w, h, tw, th); hint = ` Hinweis: Original ${w}×${h} wurde auf ${tw}×${th} verkleinert.`; w = tw; h = th; }
+    const t = new THREE.DataTexture(data, w, h, THREE.RGBAFormat, THREE.HalfFloatType);
+    t.name = name; t.flipY = true; // Daten liegen unten→oben; mit flipY steht das Bild bei unseren Würfel-UVs aufrecht
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.LinearSRGBColorSpace; t.magFilter = THREE.LinearFilter;
+    const mip = renderer.extensions.has('EXT_color_buffer_float') || renderer.extensions.has('EXT_color_buffer_half_float');
+    t.generateMipmaps = mip; t.minFilter = mip ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter; t.needsUpdate = true;
+    return { tex: t, info: `${w}×${h} HDR`, hint: hint + ' HDR-Texturen werden nicht im GLB-Export gespeichert.' };
+  }
+  const t = dec.tex; // komprimiert (DDS/KTX2): nicht skalierbar
+  if (Math.max(dec.w, dec.h) > lim.max) { t.dispose(); throw userErr(`Komprimierte Textur ${dec.w}×${dec.h} ist größer als das GPU-Limit (${lim.max} px) und kann nicht verkleinert werden.`); }
+  t.name = name; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  if (dec.fmt === 'dds') t.colorSpace = (SLOTS.find(s => s[0] === slot) || [])[2] ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+  t.needsUpdate = true;
+  return { tex: t, info: `${dec.w}×${dec.h} komprimiert`, hint: '' };
+}
+
+// ---- Himmel-Erkennung ----
+const NAME_RE = /sky|himmel|hdri?|skybox|panorama|pano|equirect|env|sunset|sunrise|clouds?/i, CROSS_RE = /cube|cross|kreuz|skybox/i;
+const FACE_MAP = { px: 'px', right: 'px', nx: 'nx', left: 'nx', py: 'py', top: 'py', up: 'py', ny: 'ny', bottom: 'ny', down: 'ny', dn: 'ny', pz: 'pz', front: 'pz', nz: 'nz', back: 'nz' };
+function faceOf(name) { // px/nx/py/ny/pz/nz bzw. right/left/top/bottom/front/back im Dateinamen
+  const b = name.replace(/\.[^.]+$/, '').toLowerCase().replace(/pos[_-]?([xyz])/g, 'p$1').replace(/neg[_-]?([xyz])/g, 'n$1');
+  const m = b.match(/(?:^|[^a-z])(px|nx|py|ny|pz|nz|right|left|top|up|bottom|down|dn|front|back)(?:[^a-z]|$)/); return m ? FACE_MAP[m[1]] : null;
+}
+function cubeFaces(files) { const m = {}; files.forEach(f => { const k = faceOf(f.name); if (k && !m[k]) m[k] = f; }); return FACE_ORDER.every(k => m[k]) ? m : null; }
+const ldrGrid = (src, gw, gh) => { const c = document.createElement('canvas'); c.width = gw; c.height = gh; const x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(src, 0, 0, gw, gh); return x.getImageData(0, 0, gw, gh).data; };
+const lumaG = (p, i) => 0.2126 * p[i] + 0.7152 * p[i + 1] + 0.0722 * p[i + 2];
+function skyLooksLikeSky(p, gw, gh) { // 2:1 ohne Namenshinweis: oben heller als unten oder typischer vertikaler Verlauf
+  const rows = []; for (let j = 0; j < gh; j++) { let s = 0; for (let i = 0; i < gw; i++) s += lumaG(p, (j * gw + i) * 4); rows.push(s / gw); }
+  const half = gh >> 1, avg = a => a.reduce((x, y) => x + y, 0) / a.length;
+  if (avg(rows.slice(0, half)) > avg(rows.slice(half)) * 1.04 + 1) return true;
+  const n = rows.length, mx = (n - 1) / 2, my = avg(rows); let sxy = 0, sxx = 0, syy = 0;
+  rows.forEach((y, j) => { sxy += (j - mx) * (y - my); sxx += (j - mx) ** 2; syy += (y - my) ** 2; });
+  return syy > 0 && Math.abs(sxy / Math.sqrt(sxx * syy)) > 0.8 && Math.max(...rows) - Math.min(...rows) > 30;
+}
+function crossLooksValid(src, vert) { // Würfelkreuz: die 6 Eckfelder müssen (fast) leer/einfarbig/transparent sein, sonst ist es ein normales 4:3-Foto
+  const cols = vert ? 3 : 4, rws = vert ? 4 : 3, cs = 16, gw = cols * cs, gh = rws * cs, p = ldrGrid(src, gw, gh);
+  const empty = vert ? [[0, 0], [2, 0], [0, 2], [2, 2], [0, 3], [2, 3]] : [[0, 0], [2, 0], [3, 0], [0, 2], [2, 2], [3, 2]]; let e = 0;
+  empty.forEach(([cx, cy]) => { let s = 0, s2 = 0, a = 0; const n = cs * cs;
+    for (let y = 0; y < cs; y++) for (let x = 0; x < cs; x++) { const i = ((cy * cs + y) * gw + cx * cs + x) * 4, l = lumaG(p, i) / 255; s += l; s2 += l * l; a += p[i + 3]; }
+    if (Math.sqrt(Math.max(0, s2 / n - (s / n) ** 2)) < 0.05 || a / n < 10) e++; });
+  return e >= 5;
+}
+function detectSky(dec) { // → 'eq' | 'crossH' | 'crossV' | null
+  if (dec.kind === 'tex') return null;
+  const r = dec.w / dec.h, hint = NAME_RE.test(dec.name);
+  if (Math.abs(r - 2) <= 0.04) { // 2:1 (±2 %)
+    if (dec.kind === 'hdr' || hint) return 'eq';
+    return skyLooksLikeSky(ldrGrid(dec.src, 64, 32), 64, 32) ? 'eq' : null;
+  }
+  if (dec.kind === 'ldr') {
+    const hz = Math.abs(r - 4 / 3) <= 4 / 3 * 0.02, vt = Math.abs(r - 3 / 4) <= 3 / 4 * 0.02;
+    if ((hz || vt) && (hint || CROSS_RE.test(dec.name) || crossLooksValid(dec.src, vt))) return vt ? 'crossV' : 'crossH';
+  }
+  return null;
+}
+function forcedSky(dec) { // Nutzer hat „Himmel laden“ gewählt: jedes Bild ist erlaubt
+  if (dec.kind === 'tex') { dec.tex.dispose(); return null; }
+  const r = dec.w / dec.h;
+  if (dec.kind === 'ldr') { const hz = Math.abs(r - 4 / 3) <= 0.03, vt = Math.abs(r - 3 / 4) <= 0.03; if ((hz || vt) && crossLooksValid(dec.src, vt)) return vt ? 'crossV' : 'crossH'; }
+  return 'eq';
+}
+
+// ---- Sonne aus dem Himmel ableiten (hellste Stelle → Richtung, Farbe, Intensität) ----
+const rowDir = (v, u) => { const th = (v - 0.5) * Math.PI, ph = (u - 0.5) * 2 * Math.PI, c = Math.cos(th); return [c * Math.cos(ph), Math.sin(th), c * Math.sin(ph), c]; }; // wie equirectUv in Three.js (u = atan2(z, x), v = Höhe)
+function sunResult(acc, col, I) {
+  const dir = new THREE.Vector3(acc[0], acc[1], acc[2]); if (dir.lengthSq() < 1e-12) return null;
+  const mx = Math.max(col[0], col[1], col[2], 1e-9);
+  return { dir: dir.normalize(), color: new THREE.Color().setRGB(col[0] / mx, col[1] / mx, col[2] / mx, THREE.LinearSRGBColorSpace), i: I };
+}
+function sunFromLdr(p, gw, gh) { // p: 8-Bit-RGBA, Zeile 0 = oben
+  const L = i => SRGB_LUT[p[i]] * 0.2126 + SRGB_LUT[p[i + 1]] * 0.7152 + SRGB_LUT[p[i + 2]] * 0.0722; let P = 0, S = 0;
+  for (let i = 0; i < gw * gh; i++) { const l = L(i * 4); S += l; if (l > P) P = l; }
+  if (P < 0.02) return null;
+  const thr = P * 0.9, acc = [0, 0, 0], col = [0, 0, 0];
+  for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) {
+    const o = (j * gw + i) * 4, l = L(o); if (l < thr) continue;
+    const [x, y, z, c] = rowDir(1 - (j + 0.5) / gh, (i + 0.5) / gw), w = l * c;
+    acc[0] += x * w; acc[1] += y * w; acc[2] += z * w; col[0] += SRGB_LUT[p[o]] * w; col[1] += SRGB_LUT[p[o + 1]] * w; col[2] += SRGB_LUT[p[o + 2]] * w;
+  }
+  return sunResult(acc, col, clamp((1 + 2 * P) * clamp(P / (S / (gw * gh) + 1e-3) / 6, 0.35, 1), 0.3, 3));
+}
+function sunFromHalf(d, w, h, M) { // d: RGBA HalfFloat, Zeile 0 = unten (GL-Reihenfolge der Loader); M: mittlere Leuchtdichte
+  const DU = THREE.DataUtils, n = w * h; let pk = 0;
+  for (let i = 0; i < n; i++) { const o = i * 4, r = d[o], g = d[o + 1], b = d[o + 2]; // positive Halbfloats sind als Ganzzahl monoton; ≥ 0x7C00 = Inf/NaN/negativ
+    if (r < 0x7c00 && r > pk) pk = r; if (g < 0x7c00 && g > pk) pk = g; if (b < 0x7c00 && b > pk) pk = b; }
+  if (!pk) return null;
+  const P = DU.fromHalfFloat(pk), thr = DU.toHalfFloat(P * 0.5), acc = [0, 0, 0], col = [0, 0, 0], dW = 2 * Math.PI / w * (Math.PI / h); let E = 0;
+  const cosR = new Float32Array(h); for (let y = 0; y < h; y++) cosR[y] = Math.cos(((y + 0.5) / h - 0.5) * Math.PI);
+  for (let i = 0; i < n; i++) {
+    const o = i * 4, r = d[o], g = d[o + 1], b = d[o + 2]; if (!((r >= thr && r < 0x7c00) || (g >= thr && g < 0x7c00) || (b >= thr && b < 0x7c00))) continue;
+    const y = (i / w) | 0, x = i - y * w, R = DU.fromHalfFloat(r), G = DU.fromHalfFloat(g), B = DU.fromHalfFloat(b);
+    if (!(R >= 0 && G >= 0 && B >= 0 && isFinite(R + G + B))) continue;
+    const l = 0.2126 * R + 0.7152 * G + 0.0722 * B, [dx, dy, dz, c] = rowDir((y + 0.5) / h, (x + 0.5) / w), wgt = l * c;
+    acc[0] += dx * wgt; acc[1] += dy * wgt; acc[2] += dz * wgt; col[0] += R * wgt; col[1] += G * wgt; col[2] += B * wgt; E += l * c * dW;
+  }
+  return sunResult(acc, col, clamp(1 + Math.log2(1 + E * 10), 1, 5) * clamp(P / (M + 1e-3) / 20, 0.35, 1)); // Heuristik: Illuminanz der Sonnenfläche → Lichtstärke von „key“
+}
+
+// ---- Himmel erzeugen ----
+const mkSky = o => Object.assign({ dispose() { this.rt.dispose(); } }, o); // rt = PMREM-Ziel (Hintergrund + Beleuchtung)
+async function buildSkyEq(dec) {
+  const cap = coarse ? 2048 : 4096, lim = { max: Math.min(limits().max, cap), px: cap * cap / 2 }, hdr = dec.kind === 'hdr';
+  let tex, sun = null, w = dec.w, h = dec.h, hint = ''; const thumb = document.createElement('canvas'); thumb.width = 256; thumb.height = 128;
+  if (hdr) {
+    let data = dec.data; const [tw, th] = fitDims(w, h, lim);
+    if (tw < w || th < h) { prog('Verkleinere HDRI …'); await wait(); data = halfDown(data, w, h, tw, th); hint = `Hinweis: Original ${w}×${h} wurde auf ${tw}×${th} verkleinert. `; w = tw; h = th; }
+    prog('Analysiere HDRI (Sonne) …'); await wait();
+    const DU = THREE.DataUtils, gw = 256, gh = 128, g = new Float32Array(gw * gh * 3); let S = 0;
+    for (let j = 0; j < gh; j++) { const sy = Math.min(h - 1, Math.floor((gh - 1 - j + 0.5) * h / gh)); for (let i = 0; i < gw; i++) { const o = (sy * w + Math.min(w - 1, Math.floor((i + 0.5) * w / gw))) * 4, q = (j * gw + i) * 3; for (let c = 0; c < 3; c++) g[q + c] = DU.fromHalfFloat(data[o + c]); S += 0.2126 * g[q] + 0.7152 * g[q + 1] + 0.0722 * g[q + 2]; } }
+    sun = sunFromHalf(data, w, h, S / (gw * gh));
+    const id = new ImageData(gw, gh), tm = v => Math.round(255 * Math.pow(Math.max(0, v) / (1 + Math.max(0, v)), 1 / 2.2));
+    for (let k = 0; k < gw * gh; k++) { id.data[k * 4] = tm(g[k * 3]); id.data[k * 4 + 1] = tm(g[k * 3 + 1]); id.data[k * 4 + 2] = tm(g[k * 3 + 2]); id.data[k * 4 + 3] = 255; }
+    thumb.getContext('2d').putImageData(id, 0, 0);
+    tex = new THREE.DataTexture(data, w, h, THREE.RGBAFormat, THREE.HalfFloatType); tex.colorSpace = THREE.LinearSRGBColorSpace; tex.flipY = false;
+  } else {
+    const fit = await fitLdr(dec.src, w, h, lim, true); let img = fit.img; // für den Himmel Canvas/Image (flipY wirkt nicht bei ImageBitmap)
+    if (!(img instanceof HTMLImageElement) && !(img instanceof HTMLCanvasElement)) img = toCanvas(img, fit.w, fit.h);
+    if (fit.scaled) hint = `Hinweis: Original ${w}×${h} wurde auf ${fit.w}×${fit.h} verkleinert. `; w = fit.w; h = fit.h;
+    prog('Analysiere Himmel (Sonne) …'); await wait();
+    sun = sunFromLdr(ldrGrid(img, 256, 128), 256, 128); thumb.getContext('2d').drawImage(img, 0, 0, 256, 128);
+    tex = new THREE.Texture(img); tex.colorSpace = THREE.SRGBColorSpace;
+  }
+  tex.mapping = THREE.EquirectangularReflectionMapping; tex.minFilter = tex.magFilter = THREE.LinearFilter; tex.generateMipmaps = false; tex.needsUpdate = true;
+  prog('Erzeuge Beleuchtung (PMREM) …'); await wait();
+  const rt = pmrem.fromEquirectangular(tex); tex.dispose(); // Quelle sofort freigeben, nur das PMREM-Ziel bleibt
+  return mkSky({ kind: 'eq', name: dec.name, hdr, w, h, rt, sun, thumb, files: [dec.file], hint });
+}
+function crossFaces(src, w, h, vert, side) { // Würfelkreuz in 6 Seiten (px, nx, py, ny, pz, nz) zerlegen; vertikal: Rückseite um 180° gedreht
+  const cw = w / (vert ? 3 : 4), ch = h / (vert ? 4 : 3);
+  const pos = vert ? { py: [1, 0], nx: [0, 1], pz: [1, 1], px: [2, 1], ny: [1, 2], nz: [1, 3] } : { py: [1, 0], nx: [0, 1], pz: [1, 1], px: [2, 1], nz: [3, 1], ny: [1, 2] };
+  return FACE_ORDER.map(k => { const c = document.createElement('canvas'); c.width = c.height = side; const x = c.getContext('2d'), [cx, cy] = pos[k];
+    if (vert && k === 'nz') { x.translate(side, side); x.rotate(Math.PI); }
+    x.drawImage(src, cx * cw, cy * ch, cw, ch, 0, 0, side, side); return c; });
+}
+function buildSkyCube(faces, name, files, kind) {
+  const ct = new THREE.CubeTexture(faces); ct.colorSpace = THREE.SRGBColorSpace; ct.needsUpdate = true;
+  const rt = pmrem.fromCubemap(ct); ct.dispose();
+  const thumb = document.createElement('canvas'); thumb.width = 256; thumb.height = 128; const x = thumb.getContext('2d'); x.fillStyle = '#7a7f8a'; x.fillRect(0, 0, 256, 128);
+  faces.forEach((f, i) => x.drawImage(f, (i % 3) * 85 + 2, ((i / 3) | 0) * 64 + 2, 80, 60)); // Kontaktbogen der 6 Seiten
+  return mkSky({ kind, name, hdr: false, w: faces[0].width, h: faces[0].height, rt, sun: null, thumb, files, hint: 'Bei Cubemaps bleibt das Licht „key“ unverändert (Sonne nicht ableitbar). ' });
+}
+async function skyFrom(dec, kind) {
+  let sd;
+  try {
+    if (kind === 'eq') sd = await buildSkyEq(dec);
+    else {
+      const vert = kind === 'crossV', cell = Math.floor(vert ? dec.w / 3 : dec.w / 4), side = Math.max(1, Math.min(coarse ? 1024 : 2048, limits().max, cell));
+      prog('Zerlege Würfelkreuz …'); await wait();
+      sd = buildSkyCube(crossFaces(dec.src, dec.w, dec.h, vert, side), dec.name, [dec.file], kind);
+    }
+  } catch (e) { if (e.user) throw e; console.error(e); throw userErr('Himmel konnte nicht berechnet werden (Speicher/GPU?): ' + (e.message || e)); }
+  skyExec(sd, { ...skySet, on: true });
+  note(`Himmel „${dec.name}“ gesetzt (${sd.hdr ? 'HDR' : 'LDR'}, ${sd.w}×${sd.h}${sd.sun ? ', Sonne erkannt' : ''}). ${sd.hint}`.trim());
+}
+async function skyFromFaces(m) {
+  const decs = [];
+  for (const k of FACE_ORDER) { const d = await decodeFile(m[k]); if (d.kind !== 'ldr') { if (d.tex) d.tex.dispose(); throw userErr(`Cubemap-Seite „${m[k].name}“ muss ein normales Bild sein (PNG, JPG, …).`); } decs.push(d); }
+  const side = Math.max(1, Math.min(coarse ? 1024 : 2048, limits().max, ...decs.map(d => Math.min(d.w, d.h))));
+  prog('Erzeuge Cubemap …'); await wait();
+  let sd; try { sd = buildSkyCube(decs.map(d => toCanvas(d.src, side, side)), 'Cubemap', FACE_ORDER.map(k => m[k]), 'cube6'); } catch (e) { console.error(e); throw userErr('Cubemap konnte nicht berechnet werden: ' + (e.message || e)); }
+  skyExec(sd, { ...skySet, on: true });
+  note(`Himmel aus 6 Cubemap-Seiten (${side}×${side}) gesetzt. ${sd.hint}`.trim());
+}
+
+// ---- Himmel-Zustand: Hintergrund + Beleuchtung + Sonnenlicht (Undo/Redo, geordnete Freigabe) ----
+let skyData = null, skySet = { on: true, bg: true, lit: true, sun: true, int: 1, rot: 0, blur: 0 };
+const skyReg = new Set(); // alle noch nicht freigegebenen Himmel
+function skyGC() { // gibt PMREM-Ziele frei, die weder aktiv noch in Undo/Redo erreichbar sind
+  const live = new Set([skyData]); [...undoS, ...redoS].forEach(c => (c.items || [c]).forEach(x => (x.skies || []).forEach(s => live.add(s))));
+  skyReg.forEach(s => { if (!live.has(s)) { try { s.dispose(); } catch {} skyReg.delete(s); } });
+}
+function skyApply() {
+  const d = skyData, s = skySet, act = !!d && s.on, r = THREE.MathUtils.degToRad(s.rot), lit = act && s.lit;
+  scene.background = act && s.bg ? d.rt.texture : null;
+  scene.environment = lit ? d.rt.texture : roomRT.texture; // „Beleuchtung aus“ = bisherige RoomEnvironment
+  scene.environmentIntensity = lit ? s.int : 1;
+  scene.backgroundBlurriness = s.blur; scene.backgroundRotation.y = r; scene.environmentRotation.y = lit ? r : 0;
+  if (act && s.sun && d.sun) {
+    const v = d.sun.dir.clone().applyEuler(new THREE.Euler(0, r, 0)); // Sonne dreht mit dem Himmel
+    key.position.copy(v).multiplyScalar(10); key.color.copy(d.sun.color); key.intensity = d.sun.i * (lit ? s.int : 1) * (v.y < 0 ? 0.1 : 1); // Sonne unter dem Horizont: kaum Direktlicht
+  } else { key.position.copy(keyOrig.pos); key.color.copy(keyOrig.color); key.intensity = keyOrig.i; }
+}
+function skyExec(nd, ns) { // Himmel setzen/ersetzen/entfernen
+  const od = skyData, os = { ...skySet }; if (nd) skyReg.add(nd);
+  exec({ skies: [od, nd], do: () => { skyData = nd; skySet = { ...ns }; skyApply(); }, undo: () => { skyData = od; skySet = { ...os }; skyApply(); } });
+}
+const SKY_CHK = { on: 'skyOn', bg: 'skyBg', lit: 'skyLit', sun: 'skySun' };
+function skyLabels() { $('skyIntO').textContent = skySet.int.toFixed(2); $('skyRotO').textContent = Math.round(skySet.rot) + '°'; $('skyBlurO').textContent = skySet.blur.toFixed(2); }
+function skyUiSync() {
+  const d = skyData, s = skySet;
+  Object.entries(SKY_CHK).forEach(([k, id]) => { $(id).checked = s[k]; $(id).disabled = !d || (k === 'sun' && !d.sun); });
+  [['skyInt', 'int'], ['skyRot', 'rot'], ['skyBlur', 'blur']].forEach(([id, k]) => { $(id).value = s[k]; $(id).disabled = !d; });
+  skyLabels(); $('skyRemove').disabled = !d;
+  $('skyAsTex').style.display = d && d.files && d.files.length === 1 ? '' : 'none';
+  const cv = $('skyThumb'), x = cv.getContext('2d'); x.clearRect(0, 0, cv.width, cv.height); if (d && d.thumb) x.drawImage(d.thumb, 0, 0, cv.width, cv.height);
+  const el = d && d.sun ? Math.round(THREE.MathUtils.radToDeg(Math.asin(clamp(d.sun.dir.y, -1, 1)))) : null;
+  $('skyInfo').textContent = d ? `${d.name} · ${d.kind === 'cube6' ? '6 Seiten' : d.kind.startsWith('cross') ? 'Würfelkreuz' : '2:1 Panorama'} · ${d.w}×${d.h}${d.hdr ? ' · HDR' : ''}` + (el !== null ? ` · Sonne: Höhe ${el}°` : ' · keine Sonne abgeleitet') : 'Kein Himmel geladen: Es gilt die Standard-Umgebung (RoomEnvironment). Ein 2:1-Panorama/HDRI, ein Würfelkreuz oder 6 Seiten werden beim Hochladen automatisch erkannt.';
+}
+Object.entries(SKY_CHK).forEach(([k, id]) => { $(id).onchange = e => { const os = { ...skySet }, ns = { ...skySet, [k]: e.target.checked };
+  exec({ do: () => { skySet = { ...ns }; skyApply(); }, undo: () => { skySet = { ...os }; skyApply(); } }); }; });
+let skyGest = null; // Regler: live anwenden, beim Loslassen ein Undo-Schritt
+[['skyInt', 'int'], ['skyRot', 'rot'], ['skyBlur', 'blur']].forEach(([id, k]) => {
+  $(id).addEventListener('input', () => { if (!skyGest) skyGest = { ...skySet }; skySet[k] = parseFloat($(id).value); skyApply(); skyLabels(); });
+  $(id).addEventListener('change', () => { if (!skyGest) return; const o = skyGest, n = { ...skySet }; skyGest = null;
+    exec({ do: () => { skySet = { ...n }; skyApply(); }, undo: () => { skySet = { ...o }; skyApply(); } }, true, true); });
+});
+$('skyRemove').onclick = () => { if (!skyData) return; skyExec(null, skySet); note('Himmel entfernt: Standard-Umgebung (RoomEnvironment) und das ursprüngliche Licht sind wieder aktiv.'); };
+
+// ---- Textur-/Himmel-Eingang (Button, Drag & Drop, Slot-Upload) ----
+const TEX_ACCEPT = 'image/*,.png,.jpg,.jpeg,.webp,.avif,.gif,.bmp,.svg,.ico,.tga,.dds,.ktx2,.exr,.hdr,.tif,.tiff,.heic,.heif';
+let busy = false, lastUp = null;
+const setBusy = b => { busy = b; ['cubeUp', 'skyLoad', 'skyAsTex'].forEach(id => { $(id).disabled = b; }); };
+function ensureTarget() { // Ziel für die Textur: Auswahl, sonst der einzige Würfel der Szene
+  if (!sel.length) { const cubes = meshesOf(world).filter(m => m.userData.cube); if (cubes.length === 1) { reveal(cubes[0]); select([cubes[0]]); } else return false; }
+  return selMeshes().length > 0;
+}
+async function applyTexture(dec, slot, explicit) {
+  if (!explicit && !ensureTarget()) { if (dec.tex) dec.tex.dispose(); throw userErr('Kein Objekt gewählt: bitte zuerst einen Würfel („Neuer Würfel“) oder ein Objekt auswählen.'); }
+  const b = await buildMatTex(dec, slot);
+  ensureUnique(selMeshes()); mats = selMats();
+  const olds = mats.map(m => m[slot]).filter(Boolean);
+  setSlot(slot, b.tex, true);
+  freeUnused(olds); // GPU-Speicher der ersetzten Texturen freigeben (Undo lädt bei Bedarf neu hoch)
+  lastUp = { slot, tex: b.tex };
+  note(`Textur „${dec.name}“ (${b.info}) als ${slotLabel(slot)} gesetzt.${b.hint}`);
+  return true;
+}
+async function handleTextureFiles(files, opt = {}) { // → true, wenn als Textur angewendet
+  files = [...files].filter(isTexFile); if (!files.length) return false;
+  if (busy) { note('Bitte kurz warten: eine Datei wird noch verarbeitet.', 'warn'); return false; }
+  setBusy(true); let ok = false;
+  try {
+    const faces = files.length >= 6 && opt.force !== 'tex' ? cubeFaces(files) : null;
+    if (faces) await skyFromFaces(faces);
+    else {
+      const f = files[0];
+      if (files.length > 1) window.appLog?.('warn', `${files.length - 1} weitere Datei(en) ignoriert, geladen wird nur „${f.name}“. Sechs Würfelseiten (px/nx/py/ny/pz/nz) werden gemeinsam als Himmel erkannt.`);
+      const dec = await decodeFile(f);
+      const kind = opt.force === 'tex' || opt.noSky ? null : opt.force === 'sky' ? forcedSky(dec) : detectSky(dec);
+      if (opt.force === 'sky' && !kind) throw userErr('Diese Datei kann nicht als Himmel verwendet werden.');
+      if (kind) await skyFrom(dec, kind); else ok = await applyTexture(dec, opt.slot || $('cubeSlot').value, opt.explicit);
+    }
+  } catch (e) { if (e.user) note(e.message, 'warn'); else { console.error(e); note('Fehler beim Laden: ' + (e.message || e), 'warn'); } }
+  finally { setBusy(false); }
+  return ok;
+}
+$('cubeSlot').replaceChildren(...SLOTS.map(([k, l]) => new Option(l, k)));
+$('cubeSlot').onchange = () => { // Slot wechseln: zuletzt hochgeladene Textur wandert in den neuen Slot (ein Undo-Schritt)
+  const k = $('cubeSlot').value, lu = lastUp; if (!lu || lu.slot === k || !ensureTarget()) return;
+  ensureUnique(selMeshes()); mats = selMats();
+  if (!mats.length || !mats.every(m => m[lu.slot] === lu.tex)) return;
+  const t2 = lu.tex.clone(); if (srcOf.has(lu.tex)) srcOf.set(t2, srcOf.get(lu.tex));
+  if (!t2.isCompressedTexture && !t2.isDataTexture) t2.colorSpace = (SLOTS.find(s => s[0] === k) || [])[2] ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+  t2.needsUpdate = true;
+  exec(batch([slotCmd(k, t2), slotCmd(lu.slot, null)]));
+  freeUnused([lu.tex]); lastUp = { slot: k, tex: t2 };
+  note(`Textur nach ${slotLabel(k)} verschoben.`);
+};
+const mkInput = (cb, multiple) => { const i = Object.assign(document.createElement('input'), { type: 'file', accept: TEX_ACCEPT, multiple, hidden: true }); document.body.append(i); i.onchange = () => { const fl = [...i.files]; i.value = ''; cb(fl); }; return i; };
+const tup = mkInput(fl => handleTextureFiles(fl, { slot: $('cubeSlot').value }), true), sin = mkInput(fl => handleTextureFiles(fl, { force: 'sky' }), true);
+$('cubeUp').onclick = () => { tup.value = ''; tup.click(); };
+$('skyLoad').onclick = () => { sin.value = ''; sin.click(); };
+$('skyAsTex').onclick = async () => { // Erkennung lag falsch: dieselbe Datei als Würfeltextur verwenden und den Himmel entfernen
+  const sd = skyData; if (!sd || !sd.files || sd.files.length !== 1) return;
+  const ok = await handleTextureFiles(sd.files, { force: 'tex' }); if (ok && skyData === sd) skyExec(null, skySet);
+};
+$('newCube').onclick = $('newCubeTop').onclick = newCube;
+function cubeUiSync() { $('cubeBox').style.display = sel.length && selMeshes().some(m => m.userData.cube) ? '' : 'none'; }
+
+// ---- GLB-Export: Float-/HDR-Texturen sind in glTF nicht speicherbar, sie werden nur für den Export kurz abgekoppelt ----
+const TEXKEYS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap', 'alphaMap', 'bumpMap', 'displacementMap', 'clearcoatMap', 'clearcoatNormalMap', 'clearcoatRoughnessMap', 'transmissionMap', 'thicknessMap', 'sheenColorMap', 'sheenRoughnessMap', 'specularIntensityMap', 'specularColorMap', 'anisotropyMap'];
+function stashHdrTextures() {
+  const st = []; new Set(meshesOf(world).flatMap(matsOf)).forEach(m => TEXKEYS.forEach(k => { const t = m[k]; if (t && t.isDataTexture) { st.push([m, k, t]); m[k] = null; m.needsUpdate = true; } }));
+  if (st.length) window.appLog?.('warn', `${st.length} HDR/EXR-Textur(en) werden nicht in den GLB-Export übernommen (glTF kennt nur 8-Bit-Bilder).`);
+  return () => st.forEach(([m, k, t]) => { m[k] = t; m.needsUpdate = true; });
+}
+
+camera.position.set(3, 2, 4); controls.update(); refresh(); hist();
+
+// ---- Import (mehrere Dateien/Modelle) ----
+async function load(files) {
+  files = [...files];
+  const mains = files.filter(f => /\.(glb|gltf|json|js)$/i.test(f.name));
+  if (!mains.length) {
+    if (files.some(isTexFile)) { handleTextureFiles(files); return; } // Bild(er) ohne Modell: Würfeltextur oder Himmel
+    statusEl.textContent = 'Keine unterstützte Datei gefunden (.glb, .gltf, .json, .js oder ein Bild).'; return;
+  }
+  const urls = new Map(files.map(f => [f.name, URL.createObjectURL(f)]));
+  let ok = 0, sc = 0;
+  for (const main of mains) {
+    statusEl.textContent = 'Lade ' + main.name + ' …';
+    try {
+      const ext = main.name.split('.').pop().toLowerCase();
+      let obj;
+      if (ext === 'glb' || ext === 'gltf') {
+        const mgr = new THREE.LoadingManager();
+        mgr.setURLModifier(u => /^(data|blob):/.test(u) ? u : urls.get(decodeURIComponent(u.split('/').pop().split('?')[0])) || u);
+        const data = ext === 'glb' ? await main.arrayBuffer() : await main.text();
+        const gl = new GLTFLoader(mgr); gl.register(dataUrlTextures);
+        obj = (await gl.parseAsync(data, '')).scene;
+      } else {
+        const txt = await main.text();
+        let json = null; try { json = JSON.parse(txt); } catch {}
+        if (!json && ext === 'js') { scriptHost.run(main.name, txt); sc++; continue; } // kein JSON: ausführbares Skript im isolierten Runner
+        if (!json) json = JSON.parse(txt);
+        obj = json.metadata?.type === 'BufferGeometry' ? new THREE.Mesh(new THREE.BufferGeometryLoader().parse(json), new THREE.MeshPhysicalMaterial()) : new THREE.ObjectLoader().parse(json);
+      }
+      addModel(obj, main.name.replace(/\.[^.]+$/, '')); ok++;
+    } catch (e) { console.error(e); statusEl.textContent = 'Fehler bei ' + main.name + ': ' + (e.message || e); }
+  }
+  urls.forEach(u => URL.revokeObjectURL(u));
+  if (ok) statusEl.textContent = ok + ' Modell(e) hinzugefügt · ' + world.children.length + ' in der Szene';
+  else if (sc) statusEl.textContent = sc + ' Skript(e) gestartet (isolierter Runner, siehe Liste „Skripte“).';
+}
+// ===== Skript-Host: führt Three.js-.js-Dateien ISOLIERT aus =====
+// Jedes Skript läuft in einem eigenen iframe (sandbox="allow-scripts": eigene Null-Origin, kein Zugriff auf Editor, DOM, Cookies oder Storage).
+// Einzige Schnittstelle zum Editor ist postMessage mit festen Nachrichtentypen: log | err | scene (hin) und export (zurück).
+// Stoppen = iframe entfernen (beendet Code, Timer und WebGL-Kontext vollständig).
+function runnerMain(THREE, OrbitControls) { // läuft IM iframe
+  const send = m => parent.postMessage(m, '*');
+  const fmt = a => a.map(x => x instanceof Error ? (x.stack || x.message) : typeof x === 'object' && x ? (() => { try { return JSON.stringify(x); } catch { return String(x); } })() : String(x)).join(' ');
+  ['log', 'info', 'warn', 'error'].forEach(k => { const o = console[k].bind(console); console[k] = (...a) => { o(...a); send({ t: 'log', l: k === 'log' ? 'info' : k, m: fmt(a) }); }; });
+  addEventListener('error', e => send({ t: 'err', m: (e.message || 'Fehler') + (e.lineno ? ' (Zeile ' + e.lineno + ')' : '') }));
+  addEventListener('unhandledrejection', e => send({ t: 'err', m: String(e.reason && e.reason.message || e.reason) }));
+  const box = document.getElementById('c'), clock = new THREE.Clock(), mixers = new Set(), frameCbs = new Set();
+  let R, S, C, K;
+  const resize = () => { if (!R) return; const w = box.clientWidth || 1, h = box.clientHeight || 1; R.setSize(w, h); C.aspect = w / h; C.updateProjectionMatrix(); };
+  const managed = () => { // verwalteter Modus: Renderer/Szene/Kamera/Controls entstehen erst, wenn das Skript sie benutzt
+    if (R) return;
+    R = new THREE.WebGLRenderer({ antialias: true }); R.setPixelRatio(Math.min(devicePixelRatio, 2)); box.appendChild(R.domElement);
+    S = new THREE.Scene(); S.background = new THREE.Color(0x1b1f27);
+    C = new THREE.PerspectiveCamera(50, 1, 0.1, 1000); C.position.set(3, 2, 5);
+    K = new OrbitControls(C, R.domElement); resize(); new ResizeObserver(resize).observe(box);
+  };
+  const viewer = {
+    THREE,
+    get container() { return box; },
+    get scene() { managed(); return S; }, get camera() { managed(); return C; },
+    get renderer() { managed(); return R; }, get controls() { managed(); return K; },
+    get size() { return { width: box.clientWidth, height: box.clientHeight }; },
+    mixer(root) { const m = new THREE.AnimationMixer(root); mixers.add(m); return m; }, // wird im Loop automatisch aktualisiert
+    onFrame(fn) { frameCbs.add(fn); return () => frameCbs.delete(fn); },                  // fn(deltaSeconds, elapsedSeconds)
+    exportTarget: null                                                                     // optional: Object3D für „→ Editor“
+  };
+  window.THREE = THREE; window.viewer = viewer;
+  const loop = () => {
+    requestAnimationFrame(loop);
+    const dt = clock.getDelta(), t = clock.elapsedTime;
+    mixers.forEach(m => m.update(dt));
+    frameCbs.forEach(f => { try { f(dt, t); } catch (e) { frameCbs.delete(f); console.error(e); } });
+    if (R) { K.update(); R.render(S, C); }
+  };
+  loop();
+  addEventListener('message', e => {
+    if (e.source !== parent || !e.data || e.data.t !== 'export') return;
+    const target = viewer.exportTarget || S;
+    if (!target) return send({ t: 'err', m: 'Nichts zu übernehmen: viewer.scene benutzen oder viewer.exportTarget setzen.' });
+    try { send({ t: 'scene', json: target.toJSON() }); } catch (x) { send({ t: 'err', m: 'Übernehmen fehlgeschlagen: ' + x.message }); }
+  });
+}
+const scriptHost = (() => {
+  const stage = $('stage'), list = $('scrList'), box = $('scr'), scripts = new Map();
+  let seq = 0;
+  const importMap = document.querySelector('script[type=importmap]').textContent;
+  const esc = c => c.replace(/<\/(script)/gi, '<\\/$1').replace(/\x3C!--/g, '\x3C\\!--');
+  const runnerDoc = code => `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;height:100%;overflow:hidden;background:#1b1f27;position:relative}#c{position:absolute;inset:0}</style>\x3Cscript type="importmap">${importMap}<\/script></head><body><div id="c"></div>\x3Cscript type="module">import * as THREE from 'three';import { OrbitControls } from 'three/addons/controls/OrbitControls.js';(${runnerMain})(THREE, OrbitControls);<\/script>\x3Cscript type="module">${esc(code)}<\/script></body></html>`;
+  const off = runnerDoc('').split('\n').length - 1; // Zeilen vor dem Nutzercode im Runner-Dokument
+  const post = (s, t) => s.frame && s.frame.contentWindow.postMessage({ t }, '*');
+  const btn = (t, title, fn) => { const b = document.createElement('button'); b.className = 'sb'; b.textContent = t; b.title = title; b.onclick = fn; return b; };
+  const row = s => {
+    const d = document.createElement('div'); d.className = 'srow' + (s.err ? ' bad' : '');
+    const n = document.createElement('span'); n.className = 'nm'; n.textContent = s.name; n.title = s.err || s.name;
+    const st = document.createElement('i'); st.textContent = s.status;
+    d.append(n, st,
+      btn(s.visible ? '👁' : '◌', 'Ein-/Ausblenden', () => { s.visible = !s.visible; if (s.tile) s.tile.style.display = s.visible ? '' : 'none'; sync(); }),
+      s.frame ? btn('■', 'Stoppen', () => stop(s)) : btn('▶', 'Neu starten', () => start(s)),
+      btn('→', 'Szene des Skripts in den Editor übernehmen', () => post(s, 'export')),
+      btn('✕', 'Entfernen', () => remove(s)));
+    return d;
+  };
+  function sync() {
+    box.style.display = scripts.size ? '' : 'none';
+    stage.style.display = [...scripts.values()].some(s => s.tile && s.visible) ? 'grid' : 'none';
+    list.replaceChildren(...[...scripts.values()].map(row));
+  }
+  function start(s) {
+    s.err = ''; s.tile = document.createElement('div'); s.tile.className = 'tile'; s.tile.style.display = s.visible ? '' : 'none';
+    const h = document.createElement('div'); h.className = 'tileh'; h.textContent = s.name;
+    s.frame = document.createElement('iframe'); s.frame.setAttribute('sandbox', 'allow-scripts'); s.frame.title = s.name; s.frame.srcdoc = runnerDoc(s.code);
+    s.tile.append(h, s.frame); stage.append(s.tile); s.status = 'läuft'; sync();
+  }
+  function stop(s, st = 'gestoppt') { if (s.tile) s.tile.remove(); s.tile = s.frame = null; s.status = st; sync(); }
+  function remove(s) { stop(s); scripts.delete(s.id); sync(); }
+  addEventListener('message', async e => {
+    const s = [...scripts.values()].find(x => x.frame && x.frame.contentWindow === e.source), d = e.data;
+    if (!s || !d || typeof d !== 'object') return;
+    const lg = (l, m) => window.appLog && window.appLog(l, `[${s.name}]`, String(m).slice(0, 2000));
+    if (d.t === 'log') lg(d.l === 'error' || d.l === 'warn' ? d.l : 'info', d.m);
+    else if (d.t === 'err') { s.err = String(d.m).replace(/\(Zeile (\d+)\)/, (m, n) => +n > off ? `(Skript-Zeile ${n - off})` : m).slice(0, 500); s.status = 'Fehler'; lg('error', s.err); sync(); }
+    else if (d.t === 'scene' && d.json && typeof d.json === 'object') {
+      try {
+        const o = await new THREE.ObjectLoader().parseAsync(d.json); let g = o;
+        if (o.isScene) { g = new THREE.Group(); [...o.children].forEach(c => g.add(c)); g.animations = o.animations || []; }
+        if (!g.children.length && !g.isMesh) throw new Error('Szene ist leer.');
+        addModel(g, s.name + ' (Skript)'); statusEl.textContent = 'Szene aus Skript „' + s.name + '“ in den Editor übernommen.';
+      } catch (x) { lg('error', 'Übernehmen fehlgeschlagen: ' + (x.message || x)); }
+    }
+  });
+  $('scrStopAll').onclick = () => scripts.forEach(s => s.frame && stop(s));
+  return { run(name, code) { const s = { id: ++seq, name, code, visible: true, status: '', err: '' }; scripts.set(s.id, s); start(s); return s; }, stop, remove, list: () => [...scripts.values()] };
+})();
+
+const fileInput = $('file');
+$('open').onclick = () => fileInput.click();
+fileInput.onchange = () => { load(fileInput.files); fileInput.value = ''; };
+['dragenter', 'dragover'].forEach(t => view.addEventListener(t, e => { e.preventDefault(); view.classList.add('drag'); }));
+['dragleave', 'drop'].forEach(t => view.addEventListener(t, e => { e.preventDefault(); view.classList.remove('drag'); }));
+view.addEventListener('drop', e => load(e.dataTransfer.files));
+
+// ---- Export: GLB in 6 Schritten ----
+const exBtn = document.getElementById('export'), exBar = document.getElementById('exBar'), exTxt = document.getElementById('exTxt');
+const STEPS = ['Vorbereiten', 'Texturen prüfen', 'Geometrie prüfen', 'GLB erzeugen', 'ZIP verpacken', 'Speichern'];
+const tick = () => new Promise(r => setTimeout(r, 40)); // Browser kann zwischen den Schritten zeichnen
+const step = (i, extra = '') => { exBar.value = i; exTxt.textContent = `Schritt ${i}/6: ${STEPS[i - 1]}${extra}`; return tick(); };
+
+const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const crc32 = u8 => { let c = 0xFFFFFFFF; for (let i = 0; i < u8.length; i++) c = CRC[(c ^ u8[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+function zipStore(name, u8) { // ZIP ohne Kompression (GLB ist bereits kompakt)
+  const nm = new TextEncoder().encode(name), crc = crc32(u8), sz = u8.length, L = true;
+  const lh = new DataView(new ArrayBuffer(30));
+  lh.setUint32(0, 0x04034b50, L); lh.setUint16(4, 20, L); lh.setUint16(6, 0x0800, L); lh.setUint16(12, 0x21, L);
+  lh.setUint32(14, crc, L); lh.setUint32(18, sz, L); lh.setUint32(22, sz, L); lh.setUint16(26, nm.length, L);
+  const cd = new DataView(new ArrayBuffer(46));
+  cd.setUint32(0, 0x02014b50, L); cd.setUint16(4, 20, L); cd.setUint16(6, 20, L); cd.setUint16(8, 0x0800, L); cd.setUint16(14, 0x21, L);
+  cd.setUint32(16, crc, L); cd.setUint32(20, sz, L); cd.setUint32(24, sz, L); cd.setUint16(28, nm.length, L);
+  const eo = new DataView(new ArrayBuffer(22));
+  eo.setUint32(0, 0x06054b50, L); eo.setUint16(8, 1, L); eo.setUint16(10, 1, L); eo.setUint32(12, 46 + nm.length, L); eo.setUint32(16, 30 + nm.length + sz, L);
+  return new Blob([lh, nm, u8, cd, nm, eo]);
+}
+
+// ---- Speichern: downloads-Capability (Artifact-Seite) mit Fallback auf normalen Browser-Download ----
+let dlP = null;
+const getDl = () => dlP ||= (window.claude && typeof window.claude.use === 'function' ? Promise.resolve(window.claude.use('downloads')).catch(() => null) : Promise.resolve(null));
+getDl(); // früh anfragen, damit die Fähigkeit beim Klick bereitsteht
+const exLink = document.getElementById('exLink');
+let lastUrl = null;
+const say = t => { exTxt.textContent = t; exTxt.title = t; };
+function anchorDownload(blob, name) { // normaler Download: nur außerhalb eines Sandbox-Frames zuverlässig
+  if (lastUrl) URL.revokeObjectURL(lastUrl);
+  const url = lastUrl = URL.createObjectURL(blob), a = document.createElement('a');
+  a.href = url; a.download = name; a.style.display = 'none';
+  document.body.appendChild(a); a.click(); a.remove();
+  exLink.href = url; exLink.download = name; exLink.textContent = name + ' herunterladen'; exLink.style.display = '';
+}
+const DL_ERR = {
+  declined: 'Speichern abgebrochen.',
+  host_unavailable: 'Diese App kann keine Dateien speichern – bitte im Browser oder am Computer öffnen.',
+  rate_limited: 'Bitte kurz warten und erneut exportieren.',
+  too_large: 'Datei zu groß für das gewählte Ziel.',
+  rejected_extension: 'Dateiformat wird hier nicht zum Speichern zugelassen.'
+};
+
+exBtn.onclick = async () => {
+  if (!world.children.length) { exTxt.textContent = 'Szene ist leer.'; return; }
+  exBtn.disabled = true;
+  try {
+    await step(1);
+    const meshes = []; world.traverse(o => { if (o.isMesh && visChain(o)) meshes.push(o); });
+    await step(2);
+    const keys = ['map','normalMap','roughnessMap','metalnessMap','aoMap','emissiveMap','alphaMap','bumpMap','displacementMap','clearcoatMap','clearcoatNormalMap','clearcoatRoughnessMap','transmissionMap','thicknessMap','sheenColorMap','sheenRoughnessMap','specularIntensityMap','specularColorMap','anisotropyMap'];
+    const imgs = new Set(); meshesOf(world).flatMap(matsOf).forEach(m => keys.forEach(k => { const i = m[k]?.image; if (i) imgs.add(i); }));
+    for (const img of imgs) if (img instanceof HTMLImageElement) { try { await img.decode(); } catch {} }
+    await step(3);
+    let tris = 0; meshes.forEach(m => { const g = m.geometry; tris += (g.index ? g.index.count : (g.attributes.position?.count || 0)) / 3; });
+    await step(4, ` (${meshes.length} Meshes, ${Math.round(tris).toLocaleString('de-DE')} Dreiecke)`);
+    const rstHdr = stashHdrTextures(); let buf;
+    try { buf = await new GLTFExporter().parseAsync(world, { binary: true, onlyVisible: true, maxTextureSize: 4096 }); } finally { rstHdr(); }
+    await step(5);
+    const glb = new Uint8Array(buf), zip = zipStore('szene.glb', glb);
+    await step(6);
+    const dl = await getDl();
+    const mb = (glb.length / 1048576).toFixed(2);
+    if (dl) {
+      await dl.save({ filename: 'szene.zip', data: zip });
+      say(`Fertig: ${mb} MB GLB gespeichert (in szene.zip)`);
+    } else {
+      anchorDownload(new Blob([glb], { type: 'model/gltf-binary' }), 'szene.glb');
+      say(top !== window
+        ? `GLB erzeugt (${mb} MB), aber in dieser eingebetteten Ansicht ist kein Download möglich – Seite im Browser öffnen oder als Artifact mit Download-Funktion veröffentlichen.`
+        : `Fertig: ${mb} MB GLB (szene.glb)`);
+    }
+  } catch (e) {
+    console.error(e);
+    say(DL_ERR[e?.code] || 'Export-Fehler: ' + (e?.message || e));
+  }
+  exBtn.disabled = false;
+};
+
+let loopErr = '';
+renderer.setAnimationLoop(() => {
+  try { controls.update(); hi.forEach(h => h.update()); cmpRender(); }
+  catch (e) { if (e.message !== loopErr) { loopErr = e.message; console.error('Render-Fehler:', e); } } // jede Meldung nur einmal
+});
+window.__ready = true; window.appLog?.('info', 'Editor gestartet (three r' + THREE.REVISION + ')');
+} catch (e) { console.error('Initialisierungsfehler:', e); }
+</script>
+</body>
+</html>
